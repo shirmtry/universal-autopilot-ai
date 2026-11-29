@@ -39,6 +39,10 @@ from backend.app.v3 import router as v3_router
 from backend.app.v3 import ws as v3_ws
 from backend.app.v3.orchestrator import V3SessionService
 from backend.app.v3.streams import V3StreamManager
+from backend.app.v3_1 import router as v3_1_router
+from backend.app.v3_1 import ws as v3_1_ws
+from backend.app.v3_1.streams import CarlaStreamManager
+from simulation.carla.service import CarlaService
 
 logger = logging.getLogger("app.main")
 
@@ -60,6 +64,8 @@ async def lifespan(app: FastAPI):
     await manager.start()
     v3_streams = V3StreamManager(max_queue=settings.websocket_max_queue)
     await v3_streams.start()
+    v3_1_streams = CarlaStreamManager(max_queue=settings.websocket_max_queue)
+    await v3_1_streams.start()
     simulation_service = SimulationService(db, settings, broadcaster=manager.publish_threadsafe)
     v3_service = V3SessionService(settings, stream_manager=v3_streams)
     app.state.settings = settings
@@ -68,6 +74,8 @@ async def lifespan(app: FastAPI):
     app.state.simulation = simulation_service
     app.state.v3_streams = v3_streams
     app.state.v3 = v3_service
+    app.state.carla_v3_1 = CarlaService()
+    app.state.v3_1_streams = v3_1_streams
     app.state.started_at = time.time()
     logger.info("backend_started", extra={"version": settings.version, "db": str(settings.db_path)})
     try:
@@ -75,8 +83,15 @@ async def lifespan(app: FastAPI):
     finally:
         app.state.v3.shutdown()
         app.state.simulation.shutdown()
+        for session in list(app.state.carla_v3_1.sessions.values()):
+            try:
+                if session.state in ("RUNNING", "PAUSED"):
+                    session.stop()
+            except Exception:  # noqa: BLE001 - shutdown must keep going
+                logger.debug("carla_session_shutdown_error", exc_info=True)
         await manager.stop()
         await v3_streams.stop()
+        await v3_1_streams.stop()
         db.close()
         logger.info("backend_stopped")
 
@@ -114,8 +129,10 @@ def create_app() -> FastAPI:
     ):
         app.include_router(module.router, prefix="/api")
     app.include_router(v3_router.router, prefix="/api")
+    app.include_router(v3_1_router.router, prefix="/api")
     app.include_router(ws.router)
     app.include_router(v3_ws.router)
+    app.include_router(v3_1_ws.router)
 
     @app.get("/", include_in_schema=False)
     def root():
@@ -127,10 +144,17 @@ def create_app() -> FastAPI:
                 "docs": "/docs",
                 "websocket": "/ws/telemetry",
                 "v3_api": "/api/v3/status",
+                "v3_1_api": "/api/v3_1/carla/status",
                 "v3_streams": [
                     "/ws/v3/simulation/{session_id}",
                     "/ws/v3/sensors/{session_id}",
                     "/ws/v3/telemetry/{session_id}",
+                ],
+                "v3_1_streams": [
+                    "/ws/v3_1/carla/session/{session_id}",
+                    "/ws/v3_1/carla/camera/{session_id}",
+                    "/ws/v3_1/carla/lidar/{session_id}",
+                    "/ws/v3_1/carla/telemetry/{session_id}",
                 ],
                 "safety_boundary": SAFETY_BOUNDARY,
             }
