@@ -17,6 +17,7 @@ from fastapi.staticfiles import StaticFiles
 
 from backend.app.api import (
     analytics,
+    benchmarks,
     health,
     models,
     runs,
@@ -95,6 +96,7 @@ def create_app() -> FastAPI:
         vehicles,
         scenarios,
         runs,
+        benchmarks,
         models,
         analytics,
         settings_api,

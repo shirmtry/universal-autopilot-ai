@@ -376,3 +376,47 @@ def models_with_versions(db: Database) -> list[dict]:
         )
         row["versions"] = versions
     return rows
+
+
+# ------------------------------------------------------------------- benchmarks
+def _benchmark_row(row: dict) -> dict:
+    row = dict(row)
+    row["config"] = json.loads(row.pop("config_json"))
+    row["results"] = json.loads(row.pop("results_json"))
+    return row
+
+
+def create_benchmark(db: Database, row: dict) -> dict:
+    db.execute(
+        "INSERT INTO benchmarks(id, name, created_at, status, config_json, results_json)"
+        " VALUES(?,?,?,?,?,?)",
+        (
+            row["id"],
+            row["name"],
+            row["created_at"],
+            row["status"],
+            json.dumps(row.get("config", {})),
+            json.dumps(row.get("results", {})),
+        ),
+    )
+    return get_benchmark(db, row["id"])
+
+
+def finish_benchmark(db: Database, benchmark_id: str, status: str, results: dict) -> dict:
+    db.execute(
+        "UPDATE benchmarks SET status = ?, results_json = ? WHERE id = ?",
+        (status, json.dumps(results), benchmark_id),
+    )
+    return get_benchmark(db, benchmark_id)
+
+
+def get_benchmark(db: Database, benchmark_id: str) -> dict:
+    row = db.fetchone("SELECT * FROM benchmarks WHERE id = ?", (benchmark_id,))
+    if row is None:
+        raise not_found("benchmark", benchmark_id)
+    return _benchmark_row(row)
+
+
+def list_benchmarks(db: Database, limit: int = 50) -> list[dict]:
+    rows = db.fetchall("SELECT * FROM benchmarks ORDER BY created_at DESC LIMIT ?", (limit,))
+    return [_benchmark_row(row) for row in rows]

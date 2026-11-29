@@ -53,6 +53,22 @@ class BatchRunRequest(BaseModel):
     profile_id: str | None = Field(default=None, max_length=120)
 
 
+# ----------------------------------------------------------------- benchmarks
+class BenchmarkRunRequest(BaseModel):
+    scenario_ids: list[str] | None = Field(default=None, max_length=20)
+    seeds: int = Field(default=10, ge=1, le=30)
+    seed_start: int = Field(default=0, ge=0, le=2**31 - 1)
+    model_id: str = Field(default=DEFAULT_RUN_MODEL, max_length=120)
+    profile_id: str | None = Field(default=None, max_length=120)
+    name: str | None = Field(default=None, max_length=120)
+    baseline_benchmark_id: str | None = Field(default=None, max_length=120)
+
+
+class BenchmarkCompareRequest(BaseModel):
+    current_id: str = Field(min_length=3, max_length=120)
+    baseline_id: str = Field(min_length=3, max_length=120)
+
+
 # ------------------------------------------------------------------ vehicles
 class Dimensions(BaseModel):
     length: float
