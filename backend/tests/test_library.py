@@ -63,11 +63,12 @@ def test_all_maps_have_connected_lane_graphs():
         assert isinstance(point, tuple)
 
 
-def test_twenty_scenarios_are_valid_and_unique():
+def test_scenario_library_is_valid_and_unique():
     scenarios = list_scenarios()
-    assert len(scenarios) == 20
+    assert len(scenarios) >= 20
     ids = [scenario["scenario_id"] for scenario in scenarios]
     assert len(ids) == len(set(ids))
+    assert {"scn_emergency_stop", "scn_dense_traffic", "scn_four_way"} <= set(ids)
     profile_ids = {profile.id for profile in list_profiles()}
     for scenario in scenarios:
         assert validate_scenario(scenario, profile_ids) == []

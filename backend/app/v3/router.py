@@ -143,6 +143,44 @@ def models():
     return {"models": _models_payload(), "safety_boundary": SAFETY_BOUNDARY}
 
 
+SCENARIO_GROUP_TAGS = {
+    "v3_sensor": "v3-sensor",
+    "v3_perception": "v3-perception",
+    "v3_safety": "v3-safety",
+}
+
+
+def _scenario_groups(summaries: list[dict]) -> dict[str, list[str]]:
+    groups: dict[str, list[str]] = {name: [] for name in SCENARIO_GROUP_TAGS}
+    groups["v2_baseline"] = []
+    for summary in summaries:
+        tags = set(summary.get("tags", []))
+        if "v3" in tags:
+            for name, tag in SCENARIO_GROUP_TAGS.items():
+                if tag in tags:
+                    groups[name].append(summary["scenario_id"])
+        else:
+            groups["v2_baseline"].append(summary["scenario_id"])
+    return groups
+
+
+@router.get("/scenarios", summary="V3 scenario library with sensor/perception/safety groups")
+def scenarios(db: Database = Depends(get_db)):
+    summaries = repo.list_scenario_summaries(db)
+    groups = _scenario_groups(summaries)
+    return {
+        "scenarios": summaries,
+        "groups": groups,
+        "counts": {
+            "total": len(summaries),
+            **{name: len(ids) for name, ids in groups.items()},
+        },
+        "sensor_mode": "lidar_only",
+        "source": "local_simulation",
+        "safety_boundary": SAFETY_BOUNDARY,
+    }
+
+
 @router.get("/sessions", summary="List V3 sessions in this process")
 def sessions(v3: V3SessionService = Depends(get_v3)):
     return {"sessions": v3.list_sessions()}

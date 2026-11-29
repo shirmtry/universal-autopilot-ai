@@ -52,6 +52,30 @@ def test_v3_status_is_honest_about_capabilities(app_client):
     assert statuses["carla_v3_adapter"] == "BLOCKED_BY_HARDWARE"
 
 
+def test_v3_scenario_library_groups_sensors_perception_and_safety(app_client):
+    client, _, _ = app_client
+    response = client.get("/api/v3/scenarios")
+    assert response.status_code == 200
+    body = response.json()
+
+    assert body["sensor_mode"] == "lidar_only"
+    assert body["source"] == "local_simulation"
+    assert body["counts"]["total"] >= 20
+    assert body["counts"]["total"] == len(body["scenarios"])
+
+    all_ids = {scenario["scenario_id"] for scenario in body["scenarios"]}
+    assert {"scn_emergency_stop", "scn_dense_traffic", "scn_four_way"} <= all_ids
+
+    groups = body["groups"]
+    assert {"v2_baseline", "v3_sensor", "v3_perception", "v3_safety"} <= set(groups)
+    assert "scn_v3_lidar_dropout" in groups["v3_sensor"]
+    assert "scn_v3_multi_actor_tracking" in groups["v3_perception"]
+    assert "scn_v3_occluded_crossing" in groups["v3_safety"]
+
+    partitioned = [scenario_id for ids in groups.values() for scenario_id in ids]
+    assert sorted(partitioned) == sorted(all_ids)
+
+
 def test_v3_session_runs_pipeline_and_writes_verifiable_evidence(app_client):
     client, _, tmp_path = app_client
     started = _start(client)
