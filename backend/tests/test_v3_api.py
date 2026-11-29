@@ -163,6 +163,25 @@ def test_v3_session_scoped_websocket_receives_sensor_payload(app_client):
     client.post(f"/api/v3/sessions/{session_id}/stop")
 
 
+def test_v3_session_scoped_websockets_cover_every_channel(app_client):
+    client, _, _ = app_client
+    started = _start(client, time_limit=10.0)
+    session_id = started["session_id"]
+    channels = {
+        "simulation": "v3_simulation",
+        "sensors": "v3_sensors",
+        "telemetry": "v3_telemetry",
+    }
+
+    for channel, message_type in channels.items():
+        with client.websocket_connect(f"/ws/v3/{channel}/{session_id}") as websocket:
+            payload = websocket.receive_json()
+        assert payload["type"] == message_type
+        assert payload["session_id"] == session_id
+
+    client.post(f"/api/v3/sessions/{session_id}/stop")
+
+
 def test_v3_unknown_session_is_not_found(app_client):
     client, _, _ = app_client
     assert client.get("/api/v3/sessions/v3sim_missing").status_code == 404
