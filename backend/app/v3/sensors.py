@@ -143,6 +143,11 @@ class SyncConfig:
     lidar_sensor_id: str = "lidar_top"
     timestamp_tolerance_s: float = 0.05
     sensor_timeout_s: float = 1.0
+    # A declared single-sensor session (e.g. local LiDAR-only simulation) accepts
+    # frames immediately and reports them as ``single_sensor`` rather than
+    # pretending the missing sensor was synchronized.
+    require_camera: bool = True
+    require_lidar: bool = True
 
 
 @dataclass
@@ -263,6 +268,10 @@ class SensorSynchronizer:
     def _resolve(self, frame: _PendingFrame) -> dict:
         camera = frame.observations.get("camera")
         lidar = frame.observations.get("lidar")
+        if camera is None and lidar is not None and not self.config.require_camera:
+            return self._single_sensor(frame, lidar, "lidar_only")
+        if lidar is None and camera is not None and not self.config.require_lidar:
+            return self._single_sensor(frame, camera, "camera_only")
         if camera is None:
             return {
                 "accepted": True,
@@ -324,6 +333,32 @@ class SensorSynchronizer:
             "state": state.value,
             "pair": pair,
             "usable": usable,
+        }
+
+    def _single_sensor(
+        self, frame: _PendingFrame, observation: SensorObservation, mode: str
+    ) -> dict:
+        pair = {
+            "frame_id": frame.frame_id,
+            "camera": None if mode == "lidar_only" else observation.to_dict(),
+            "lidar": observation.to_dict() if mode == "lidar_only" else None,
+            "timestamp_delta_s": 0.0,
+            "calibration_id": observation.calibration_id,
+            "state": SyncState.SINGLE_SENSOR.value,
+            "usable": True,
+            "mode": mode,
+            "note": "Single-sensor session; the second sensor was never declared available.",
+        }
+        self._pending.pop(frame.frame_id, None)
+        self._seen.pop(frame.frame_id, None)
+        self._synced_frames += 1
+        self._matched = pair
+        return {
+            "accepted": True,
+            "frame_id": frame.frame_id,
+            "state": SyncState.SINGLE_SENSOR.value,
+            "pair": pair,
+            "usable": True,
         }
 
     def _reject(self, observation: SensorObservation, state: SyncState) -> dict:

@@ -172,6 +172,18 @@ def test_sync_handles_disconnect_and_reconnect():
     assert sync.push(_obs("camera", 2, 2.0))["accepted"] is True
 
 
+def test_declared_single_sensor_session_is_not_reported_as_synced():
+    sync = SensorSynchronizer(SyncConfig(require_camera=False))
+    result = sync.push(_obs("lidar", 11, 1.1))
+
+    assert result["state"] == SyncState.SINGLE_SENSOR.value
+    assert result["usable"] is True
+    assert result["pair"]["mode"] == "lidar_only"
+    assert result["pair"]["camera"] is None
+    assert sync.pending_frames() == []
+    assert sync.stats()["synced_frames"] == 1
+
+
 # -------------------------------------------------------------------- storage
 def test_sensor_store_writes_and_reports(tmp_path):
     store = SensorStore(tmp_path, "run_test", max_bytes=10_000)

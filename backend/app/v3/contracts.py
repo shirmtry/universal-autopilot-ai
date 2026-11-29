@@ -47,6 +47,7 @@ class FusionStatus(StrEnum):
 
 class SyncState(StrEnum):
     SYNCED = "synced"
+    SINGLE_SENSOR = "single_sensor"
     PENDING = "pending"
     MISSING_CAMERA = "missing_camera"
     MISSING_LIDAR = "missing_lidar"

@@ -102,7 +102,7 @@ class SafetyMonitorV3:
                 )
             )
 
-        if sync_state and sync_state not in ("synced", "pending", "ok"):
+        if sync_state and sync_state not in ("synced", "single_sensor", "pending", "ok"):
             severity = (
                 SafetySeverity.CRITICAL
                 if sync_state in ("disconnected",)
