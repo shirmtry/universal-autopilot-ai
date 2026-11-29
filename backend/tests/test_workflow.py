@@ -162,4 +162,7 @@ def test_live_session_control_requires_and_tracks_session_id(app_client):
         assert final["summary"]["outcome"] == "aborted"
         overview = client.get("/api/analytics/overview").json()
         assert overview["totals"]["aborted"] >= 1
-        assert overview["totals"]["completed"] + overview["totals"]["aborted"] == overview["totals"]["runs"]
+        assert (
+            overview["totals"]["completed"] + overview["totals"]["aborted"]
+            == overview["totals"]["runs"]
+        )

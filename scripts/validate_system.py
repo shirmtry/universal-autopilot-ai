@@ -21,10 +21,14 @@ SUMMARY_PATH = "reports/validation-summary.json"
 results: list[dict] = []
 
 
-def call(method: str, path: str, payload: dict | None = None, timeout: float = 30.0) -> tuple[int, dict | list | str]:
+def call(
+    method: str, path: str, payload: dict | None = None, timeout: float = 30.0
+) -> tuple[int, dict | list | str]:
     data = json.dumps(payload).encode() if payload is not None else None
     request = urllib.request.Request(
-        f"{BASE}{path}", data=data, method=method,
+        f"{BASE}{path}",
+        data=data,
+        method=method,
         headers={"Content-Type": "application/json"} if data else {},
     )
     try:
@@ -50,30 +54,49 @@ def record(name: str, passed: bool, detail: str) -> None:
 
 def main() -> int:
     status, health = call("GET", "/api/health")
-    record("health", status == 200 and health.get("status") == "ok",
-           f"status={status} db={health.get('database') if isinstance(health, dict) else '?'}")
+    record(
+        "health",
+        status == 200 and health.get("status") == "ok",
+        f"status={status} db={health.get('database') if isinstance(health, dict) else '?'}",
+    )
 
     status, system = call("GET", "/api/system/status")
-    record("system_status", status == 200 and system.get("backend", {}).get("status") == "ok",
-           f"python={system.get('resources', {}).get('python')} cpu={system.get('resources', {}).get('cpu_count')}")
+    record(
+        "system_status",
+        status == 200 and system.get("backend", {}).get("status") == "ok",
+        f"python={system.get('resources', {}).get('python')} cpu={system.get('resources', {}).get('cpu_count')}",
+    )
 
     status, simulators = call("GET", "/api/simulators")
-    local = next((item for item in simulators if item["id"] == "local"), None) if status == 200 else None
-    record("simulators", bool(local and local.get("available") and not local.get("real_vehicle_control")),
-           f"ids={[item['id'] for item in simulators] if status == 200 else status}")
+    local = (
+        next((item for item in simulators if item["id"] == "local"), None)
+        if status == 200
+        else None
+    )
+    record(
+        "simulators",
+        bool(local and local.get("available") and not local.get("real_vehicle_control")),
+        f"ids={[item['id'] for item in simulators] if status == 200 else status}",
+    )
 
     _, scenarios = call("GET", "/api/scenarios")
     record("scenario_library", len(scenarios) == 20, f"{len(scenarios)} scenarios")
     _, profiles = call("GET", "/api/vehicles")
-    record("vehicle_profiles", len(profiles) == 10 and all(p.get("simulated") for p in profiles),
-           f"{len(profiles)} virtual profiles")
+    record(
+        "vehicle_profiles",
+        len(profiles) == 10 and all(p.get("simulated") for p in profiles),
+        f"{len(profiles)} virtual profiles",
+    )
     _, maps = call("GET", "/api/maps")
     record("map_library", len(maps) >= 6, f"{len(maps)} maps")
     _, models = call("GET", "/api/models")
     record("model_registry", len(models) >= 1, f"{len(models)} registered models")
     _, definitions = call("GET", "/api/metrics/definitions")
-    record("metric_definitions", all(d.get("formula") and d.get("unit") for d in definitions),
-           f"{len(definitions)} defined metrics")
+    record(
+        "metric_definitions",
+        all(d.get("formula") and d.get("unit") for d in definitions),
+        f"{len(definitions)} defined metrics",
+    )
 
     scenario_runs: list[dict] = []
     for scenario in scenarios:
@@ -89,22 +112,25 @@ def main() -> int:
         evidence_files = (result.get("evidence") or {}).get("files") or []
         passed = bool(result.get("run_id")) and bool(evidence_files)
         record(
-            f"scenario:{scenario_id}", passed,
+            f"scenario:{scenario_id}",
+            passed,
             f"outcome={result.get('outcome')} collisions={metrics.get('collision_count')} "
             f"completion={metrics.get('route_completion_pct')}% evidence={len(evidence_files)} files {elapsed}s",
         )
-        scenario_runs.append({
-            "scenario_id": scenario_id,
-            "run_id": result.get("run_id"),
-            "outcome": result.get("outcome"),
-            "success": result.get("success"),
-            "done_reason": result.get("done_reason"),
-            "collision_count": metrics.get("collision_count"),
-            "route_completion_pct": metrics.get("route_completion_pct"),
-            "emergency_stop_events": metrics.get("emergency_stop_events"),
-            "duration_s": elapsed,
-            "evidence_files": evidence_files,
-        })
+        scenario_runs.append(
+            {
+                "scenario_id": scenario_id,
+                "run_id": result.get("run_id"),
+                "outcome": result.get("outcome"),
+                "success": result.get("success"),
+                "done_reason": result.get("done_reason"),
+                "collision_count": metrics.get("collision_count"),
+                "route_completion_pct": metrics.get("route_completion_pct"),
+                "emergency_stop_events": metrics.get("emergency_stop_events"),
+                "duration_s": elapsed,
+                "evidence_files": evidence_files,
+            }
+        )
 
     completed = [run for run in scenario_runs if run.get("run_id")]
     record("all_scenarios_executed", len(completed) == 20, f"{len(completed)}/20 produced evidence")
@@ -112,41 +138,79 @@ def main() -> int:
     if completed:
         first = completed[0]
         run_id = first["run_id"]
-        status, verification = call("POST", f"/api/runs/{run_id}/verify-reproducibility", {}, timeout=120)
-        record("reproducibility", status == 200 and verification.get("reproducible") is True,
-               f"hash match={verification.get('reproducible') if isinstance(verification, dict) else status}")
+        status, verification = call(
+            "POST", f"/api/runs/{run_id}/verify-reproducibility", {}, timeout=120
+        )
+        record(
+            "reproducibility",
+            status == 200 and verification.get("reproducible") is True,
+            f"hash match={verification.get('reproducible') if isinstance(verification, dict) else status}",
+        )
 
         status, evidence_body = call("GET", f"/api/runs/{run_id}/export?format=json&kind=evidence")
         evidence_ok = False
         if status == 200:
-            evidence = evidence_body if isinstance(evidence_body, dict) else json.loads(evidence_body)
+            evidence = (
+                evidence_body if isinstance(evidence_body, dict) else json.loads(evidence_body)
+            )
             evidence_ok = evidence.get("run", {}).get("run_id") == run_id
         record("json_export", evidence_ok, f"HTTP {status}")
 
         status, metrics_csv = call("GET", f"/api/runs/{run_id}/export?format=csv&kind=metrics")
-        csv_ok = status == 200 and isinstance(metrics_csv, str) and "formula" in metrics_csv.splitlines()[0]
+        csv_ok = (
+            status == 200
+            and isinstance(metrics_csv, str)
+            and "formula" in metrics_csv.splitlines()[0]
+        )
         record("csv_export", csv_ok, f"HTTP {status}")
 
         status, events = call("GET", f"/api/runs/{run_id}/events")
-        record("event_timeline", status == 200 and "safety_events" in events,
-               f"events={len(events.get('events', []))} safety={len(events.get('safety_events', []))}")
+        record(
+            "event_timeline",
+            status == 200 and "safety_events" in events,
+            f"events={len(events.get('events', []))} safety={len(events.get('safety_events', []))}",
+        )
 
-    fault_runs = [run for run in completed
-                  if run["scenario_id"] in {"scn_emergency_stop", "scn_missing_sensor",
-                                            "scn_sensor_dropout", "scn_road_boundary",
-                                            "scn_unexpected_obstacle", "scn_pedestrian_crossing"}]
+    fault_runs = [
+        run
+        for run in completed
+        if run["scenario_id"]
+        in {
+            "scn_emergency_stop",
+            "scn_missing_sensor",
+            "scn_sensor_dropout",
+            "scn_road_boundary",
+            "scn_unexpected_obstacle",
+            "scn_pedestrian_crossing",
+        }
+    ]
     fault_rules: dict[str, list[str]] = {}
     for run in fault_runs:
         _, events = call("GET", f"/api/runs/{run['run_id']}/events")
-        fault_rules[run["scenario_id"]] = sorted({event["rule"] for event in events.get("safety_events", [])})
-    record("fault_injection_events", any(fault_rules.values()),
-           json.dumps(fault_rules, ensure_ascii=False))
+        fault_rules[run["scenario_id"]] = sorted(
+            {event["rule"] for event in events.get("safety_events", [])}
+        )
+    record(
+        "fault_injection_events",
+        any(fault_rules.values()),
+        json.dumps(fault_rules, ensure_ascii=False),
+    )
 
-    status, start = call("POST", "/api/simulator/start", {
-        "scenario_id": "scn_urban_straight", "real_time": False, "seed": 31,
-    })
+    status, start = call(
+        "POST",
+        "/api/simulator/start",
+        {
+            "scenario_id": "scn_urban_straight",
+            "real_time": False,
+            "seed": 31,
+        },
+    )
     live_ok = status == 200 and bool(start.get("session_id"))
-    record("live_start", live_ok, f"session={start.get('session_id') if isinstance(start, dict) else status}")
+    record(
+        "live_start",
+        live_ok,
+        f"session={start.get('session_id') if isinstance(start, dict) else status}",
+    )
     if live_ok:
         session_id = start["session_id"]
         deadline = time.time() + 10
@@ -156,22 +220,31 @@ def main() -> int:
             if last.get("sim_time", 0) >= 0.5:
                 break
             time.sleep(0.1)
-        record("live_telemetry", last.get("sim_time", 0) > 0 and last.get("frame") is not None,
-               f"sim_time={last.get('sim_time')} tick={last.get('tick')}")
+        record(
+            "live_telemetry",
+            last.get("sim_time", 0) > 0 and last.get("frame") is not None,
+            f"sim_time={last.get('sim_time')} tick={last.get('tick')}",
+        )
 
         _, paused = call("POST", "/api/simulator/pause", {"session_id": session_id})
         record("live_pause", paused.get("status") == "paused", f"status={paused.get('status')}")
         _, resumed = call("POST", "/api/simulator/resume", {"session_id": session_id})
         record("live_resume", resumed.get("status") == "running", f"status={resumed.get('status')}")
         _, stopped = call("POST", "/api/simulator/stop", {"session_id": session_id})
-        record("live_stop", stopped.get("status") in ("stopped", "completed"),
-               f"status={stopped.get('status')} done_reason={stopped.get('done_reason')}")
+        record(
+            "live_stop",
+            stopped.get("status") in ("stopped", "completed"),
+            f"status={stopped.get('status')} done_reason={stopped.get('done_reason')}",
+        )
         bad_status, _ = call("POST", "/api/simulator/pause", {"session_id": "sim_unknown"})
         record("session_isolation", bad_status == 404, f"unknown session HTTP {bad_status}")
 
     _, analytics = call("GET", "/api/analytics/overview")
-    record("analytics", analytics.get("totals", {}).get("runs", 0) > 0,
-           f"runs={analytics.get('totals', {}).get('runs')} success_rate={analytics.get('success_rate_pct')}%")
+    record(
+        "analytics",
+        analytics.get("totals", {}).get("runs", 0) > 0,
+        f"runs={analytics.get('totals', {}).get('runs')} success_rate={analytics.get('success_rate_pct')}%",
+    )
 
     passed = sum(1 for item in results if item["passed"])
     total = len(results)
