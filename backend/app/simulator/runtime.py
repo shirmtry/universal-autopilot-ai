@@ -10,6 +10,7 @@ from dataclasses import dataclass
 
 from backend.app.control.controller import VehicleController
 from backend.app.evaluation.evaluator import RunEvaluator
+from backend.app.models.registry import model_by_id
 from backend.app.perception.engine import PerceptionConfig, PerceptionEngine
 from backend.app.perception.environment import EnvironmentBuilder
 from backend.app.planning.planner import LanePlanner
@@ -332,7 +333,24 @@ class SimulationRuntime:
             "category": self.profile.category,
             "simulated": True,
         }
-        summary["model"] = {"id": self.model_id, "perception_mode": self.perception_config.mode}
+        meta = model_by_id(self.model_id) or {}
+        mode = self.perception_config.mode
+        declared_validated = bool(meta.get("validated"))
+        summary["model"] = {
+            "id": self.model_id,
+            "name": meta.get("name"),
+            "kind": meta.get("kind"),
+            "version": meta.get("version"),
+            "status": meta.get("status", "unknown"),
+            # A demo perception path is never "validated" regardless of registry intent.
+            "validated": declared_validated and mode == "ground_truth",
+            "declared_validated": declared_validated,
+            "perception_mode": mode,
+            "validation_scope": (meta.get("metrics") or {}).get(
+                "validation_scope", "simulation only"
+            ),
+            "real_world_claims": (meta.get("metrics") or {}).get("real_world_claims", "none"),
+        }
         summary["simulation_config"] = {
             "dt_s": self.sim.dt,
             "tick_hz": round(1.0 / self.sim.dt, 2),
