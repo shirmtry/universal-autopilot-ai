@@ -1,0 +1,140 @@
+"""FastAPI application entry point for Universal Autopilot AI.
+
+Simulation-only platform: this backend has no interface to real vehicle
+actuators, CAN, OBD-II, ECUs or automotive control networks.
+"""
+
+from __future__ import annotations
+
+import logging
+import time
+from contextlib import asynccontextmanager
+
+from fastapi import FastAPI, HTTPException
+from fastapi.middleware.cors import CORSMiddleware
+from fastapi.responses import FileResponse, JSONResponse
+from fastapi.staticfiles import StaticFiles
+
+from backend.app.api import (
+    analytics,
+    health,
+    models,
+    runs,
+    scenarios,
+    simulation,
+    system,
+    vehicles,
+    ws,
+)
+from backend.app.api import settings as settings_api
+from backend.app.core.config import REPO_ROOT, Settings
+from backend.app.core.errors import install_error_handlers
+from backend.app.core.logging import configure_logging
+from backend.app.core.ws import ConnectionManager
+from backend.app.services.simulation_service import SimulationService
+from backend.app.services.system_service import SAFETY_BOUNDARY
+from backend.app.storage.database import Database
+
+logger = logging.getLogger("app.main")
+
+DESCRIPTION = (
+    "Simulation-first autonomous-driving research platform. It drives only virtual vehicles "
+    "inside an isolated local simulator. It cannot control real vehicles and does not write to "
+    "CAN, OBD-II, ECUs or automotive control networks. Simulator metrics are not real-world "
+    "safety proof."
+)
+
+
+@asynccontextmanager
+async def lifespan(app: FastAPI):
+    settings = Settings.from_env()
+    configure_logging(settings.log_level)
+    settings.ensure_directories()
+    db = Database(settings)
+    manager = ConnectionManager(max_queue=settings.websocket_max_queue)
+    await manager.start()
+    simulation_service = SimulationService(db, settings, broadcaster=manager.publish_threadsafe)
+    app.state.settings = settings
+    app.state.db = db
+    app.state.ws_manager = manager
+    app.state.simulation = simulation_service
+    app.state.started_at = time.time()
+    logger.info("backend_started", extra={"version": settings.version, "db": str(settings.db_path)})
+    try:
+        yield
+    finally:
+        app.state.simulation.shutdown()
+        await manager.stop()
+        db.close()
+        logger.info("backend_stopped")
+
+
+def create_app() -> FastAPI:
+    settings = Settings.from_env()
+    app = FastAPI(
+        title="Universal Autopilot AI",
+        version=settings.version,
+        description=DESCRIPTION + "\n\nSafety boundary: " + SAFETY_BOUNDARY,
+        lifespan=lifespan,
+        contact={"name": "HUYTKING"},
+        license_info={"name": "MIT"},
+    )
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=list(settings.cors_origins),
+        allow_credentials=False,
+        allow_methods=["*"],
+        allow_headers=["*"],
+    )
+    install_error_handlers(app)
+
+    for module in (
+        health,
+        system,
+        simulation,
+        vehicles,
+        scenarios,
+        runs,
+        models,
+        analytics,
+        settings_api,
+    ):
+        app.include_router(module.router, prefix="/api")
+    app.include_router(ws.router)
+
+    @app.get("/", include_in_schema=False)
+    def root():
+        return JSONResponse(
+            {
+                "app": settings.app_name,
+                "version": settings.version,
+                "api": "/api/health",
+                "docs": "/docs",
+                "websocket": "/ws/telemetry",
+                "safety_boundary": SAFETY_BOUNDARY,
+            }
+        )
+
+    frontend_dir = REPO_ROOT / "frontend" / "dist"
+    assets_dir = frontend_dir / "assets"
+    if assets_dir.is_dir():
+        app.mount("/assets", StaticFiles(directory=assets_dir), name="assets")
+
+    @app.get("/{full_path:path}", include_in_schema=False)
+    def spa_fallback(full_path: str):
+        if full_path.startswith(("api/", "ws/")):
+            raise HTTPException(status_code=404, detail="Not found")
+        index = frontend_dir / "index.html"
+        if not index.exists():
+            raise HTTPException(
+                status_code=404, detail="Frontend build not found. Run npm run dev."
+            )
+        candidate = (frontend_dir / full_path).resolve()
+        if frontend_dir.resolve() in candidate.parents and candidate.is_file():
+            return FileResponse(candidate)
+        return FileResponse(index)
+
+    return app
+
+
+app = create_app()
