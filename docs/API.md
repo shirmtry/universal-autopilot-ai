@@ -118,12 +118,29 @@ Headless run response:
 | GET | `/runs/{run_id}/metrics` | Metric values, definitions and checks |
 | GET | `/runs/{run_id}/events?limit=` | Simulation and safety timelines |
 | POST | `/runs/{run_id}/verify-reproducibility` | Reruns and compares telemetry hashes |
+| GET | `/runs/{run_id}/verify-evidence` | Recomputes manifest/file SHA-256 and validates the evidence schema |
 | GET | `/runs/{run_id}/export?format=json\|csv&kind=evidence\|metrics\|events` | Download |
 | GET | `/reports` | Registered evidence packages |
 | GET | `/reports/{run_id}/file/{filename}` | Serve a generated file |
 | GET | `/metrics/definitions` | Catalogue with formula, unit, period, source, validity |
 
-Reproducibility requires a completed run; other statuses return `409`.
+Reproducibility requires a completed run; other statuses return `409`. Evidence verification
+returns `valid`, `manifest_ok`, per-file expected/actual digests and `schema_errors`; it
+creates the package first if it is missing.
+
+## Benchmarks
+
+| Method | Path | Notes |
+| --- | --- | --- |
+| POST | `/benchmarks/run` | `scenario_ids`, `seeds` (10/30), optional `seed_start`, `model_id`, `profile_id`, `name`, `baseline_benchmark_id` |
+| GET | `/benchmarks?limit=` | Newest first, with overall summary |
+| GET | `/benchmarks/{id}` | Per-scenario distributions and per-seed rows |
+| POST | `/benchmarks/compare` | `current_id` vs `baseline_id` deltas |
+| GET | `/benchmarks/{id}/export` | Full JSON download |
+
+A benchmark response reports per-metric `mean`, `median`, `std`, `min`, `max`, `p50`,
+`p95`, `ci95` and `n`, plus safety verdicts and failure categories. It deliberately
+reports **no composite score**. Methodology: [BENCHMARKING.md](BENCHMARKING.md).
 
 ## Models, analytics and settings
 
@@ -144,6 +161,12 @@ curl -X POST http://127.0.0.1:8000/api/scenarios/scn_emergency_stop/run \
   -d '{"seed": 7}'
 
 curl -X POST http://127.0.0.1:8000/api/runs/<run_id>/verify-reproducibility
+
+curl http://127.0.0.1:8000/api/runs/<run_id>/verify-evidence
+
+curl -X POST http://127.0.0.1:8000/api/benchmarks/run \
+  -H 'Content-Type: application/json' \
+  -d '{"scenario_ids": ["scn_highway"], "seeds": 10}'
 
 curl -OJ http://127.0.0.1:8000/api/runs/<run_id>/export?format=csv\&kind=metrics
 ```

@@ -81,3 +81,23 @@
 - [x] Typed AI interfaces and demo/validated separation.
 - [x] Adapter honesty + fixture/skipped tests + install docs.
 - [x] Frontend automated tests (unit + E2E) where the environment permits.
+## V2 verification snapshot (2026-11-29, local Windows 10)
+
+Measured on the working tree after all V2 changes; commands run from the repository root.
+
+| Check | Command | Result |
+| --- | --- | --- |
+| Backend suite | `backend/.venv/Scripts/python -m pytest backend/tests -q` | **110 passed, 3 skipped** (CARLA, SUMO, PostgreSQL opt-in) |
+| Ruff lint | `ruff check backend simulation scripts` | **clean** |
+| Ruff format | `ruff format --check backend simulation scripts` | **clean (89 files)** |
+| Frontend unit | `cd frontend && npm test` | **28 passed / 6 files** |
+| Frontend build | `cd frontend && npm run build` | **tsc clean, Vite build OK** |
+| Browser E2E | `cd frontend && npm run test:e2e` | **15 passed** (Edge, isolated 5174/8101 stack) |
+| Evidence validator | `python scripts/verify_evidence.py --self-test` | **verified** (manifest + 3 files) |
+| Profiler | `python scripts/profile_simulation.py --repeat 2` | ~829 ticks/s, ~83× real-time (scn_highway) |
+| Docker | `docker compose config` / `docker build` | **skipped** — Docker not installed in this environment |
+| Live CARLA/SUMO | opt-in tests | **skipped** — no simulator server/binary installed |
+| PostgreSQL integration | opt-in test | **skipped** — no PostgreSQL server configured |
+
+Untested claims are not marked as passed. The Docker assets are authored but unbuilt here,
+and optional simulator adapters remain detection-only.

@@ -32,30 +32,93 @@ backend/.venv/Scripts/python -m pytest backend/tests -q
 | `test_runtime_determinism.py` | Identical telemetry hash and outcome for repeated seeds; safety boundary metadata |
 | `test_api.py` | Health, system, maps, vehicle CRUD, scenarios, error envelopes, models, metrics, settings, analytics |
 | `test_workflow.py` | Headless run, evidence files, JSON/CSV exports, reproducibility, reports, batch, live session controls and isolation |
+| `test_simulation_config.py` | Validated timestep, override bounds, perception `dt` propagation |
+| `test_ai_interfaces.py` | Typed protocol conformance of perception, prediction, planning, control and safety |
+| `test_benchmarks.py` | Multi-seed aggregation, distributions, failure taxonomy, baseline comparison |
+| `test_evidence_integrity.py` | Manifest checksums, tamper detection, schema validation, missing files |
+| `test_migrations.py` | Fresh head, downgrade/upgrade round trip, legacy V1/V2 stamping, orphan cleanup, FK rejection and cascades, concurrent writes, backend selection |
+| `test_adapters.py` | CARLA/SUMO detection honesty with fixtures; live tests skipped unless opt-in |
+| `test_postgres_integration.py` | Opt-in PostgreSQL integration; skipped when `UAA_TEST_POSTGRES_URL` is unset |
 
 ## Frontend checks
 
 ```bash
 cd frontend
 npm run lint       # ESLint, zero warnings
+npm test           # Vitest + React Testing Library (jsdom)
 npm run build      # tsc --noEmit + Vite production build
 ```
 
 `tsconfig` enables strict mode and unused-symbol checks, so the build is also a typecheck.
 
+| Unit suite | Coverage |
+| --- | --- |
+| `src/lib/format.test.ts` | Number, percent, time and duration formatting |
+| `src/lib/api.test.ts` | Error envelopes, abort timeouts with fake timers, request options |
+| `src/i18n.test.tsx` | EN/VI switching, persistence, interpolation |
+| `src/components/ErrorBoundary.test.tsx` | Fallback rendering and recovery |
+| `src/components/ui.test.tsx` | Status badges, empty states, stats |
+| `src/pages/Scenarios.test.tsx` | Card rendering, search filter, difficulty filter |
+
+### Browser E2E (Playwright)
+
+Playwright starts an isolated stack on ports `5174` (dashboard) and `8101` (API) with a
+temporary SQLite database under `frontend/.e2e/`, so a developer instance on 8000/5173 is
+never touched. The local default browser channel is Microsoft Edge (`msedge`); CI sets
+`PLAYWRIGHT_CHANNEL=chromium` after installing Chromium.
+
+```bash
+cd frontend
+npm run test:e2e:install
+npm run test:e2e
+```
+
+| Spec | Coverage |
+| --- | --- |
+| `e2e/routes.spec.ts` | Every route renders its heading without page errors; sidebar navigation reaches each page |
+| `e2e/scenarios.spec.ts` | Run a scenario from the library, follow the evidence link; benchmark selection guard |
+| `e2e/simulator.spec.ts` | Live session start, WebSocket connected state, RUNNING → STOPPED status |
+| `e2e/reports.spec.ts` | Headless run appears in reports; "Verify integrity" returns Evidence valid; missing-run URL stays usable |
+
+Failure screenshots, traces and the isolated database are written under
+`frontend/.e2e/` (git-ignored) and uploaded as CI artifacts on failure.
+
+## Evidence validator
+
+`scripts/verify_evidence.py` recomputes manifest and per-file SHA-256 checksums and
+validates the evidence JSON schema:
+
+```bash
+backend/.venv/Scripts/python scripts/verify_evidence.py reports       # existing packages
+backend/.venv/Scripts/python scripts/verify_evidence.py --self-test   # temp run, end to end
+```
+
+Exit code `0` means every package is valid; `1` means at least one failed; `2` means no
+packages were found. The CI evidence job runs both the unit tests and `--self-test`.
+
 ## CI
 
 `.github/workflows/ci.yml`:
 
-- backend job: Python 3.12, install runtime + dev requirements, run pytest;
-- frontend job: Node 20, `npm ci`, lint, build;
-- library job: validate every map, profile and scenario JSON.
+- **backend**: Python 3.12, runtime + dev requirements, full pytest suite;
+- **migrations**: migration tests plus a fresh Alembic CLI upgrade to head `0003`;
+- **evidence**: evidence-integrity tests plus a generated package verification;
+- **frontend**: Node 20, `npm ci`, lint, Vitest unit tests, typecheck + build;
+- **e2e**: Python + Node + Chromium, isolated stack, Playwright suite, failure artifacts;
+- **library**: validate every map, profile and scenario JSON;
+- **docker**: `docker compose config -q` (image build is a local/release step).
 
 `.github/workflows/code-quality.yml`:
 
 - Ruff lint and formatting check for `backend`, `simulation`, `scripts`;
 - TypeScript typecheck and ESLint;
 - no CARLA dependency and no deployment step.
+
+`.github/workflows/external-sims.yml` (manual or weekly):
+
+- CARLA/SUMO live adapter tests on self-hosted runners labelled `carla`/`sumo`;
+- gated by repository variables `CARLA_RUNNER_ENABLED` / `SUMO_RUNNER_ENABLED`;
+- skipped by default, which is the honest result when no simulator is installed.
 
 ## Manual end-to-end validation
 
@@ -76,7 +139,12 @@ Results are reported with actual command output; nothing is marked as passed wit
 
 ## What is not tested
 
-- CARLA/SUMO/ROS 2 runtime behaviour (not installed; adapters detect only).
-- Browser rendering beyond build/lint and manual checks.
+- Live CARLA/SUMO/ROS 2 runtime behaviour (not installed; adapters detect only and the
+  live tests are skipped unless a simulator is provided). See
+  [CARLA_INTEGRATION.md](CARLA_INTEGRATION.md) and [SUMO_INTEGRATION.md](SUMO_INTEGRATION.md).
+- PostgreSQL is exercised only by the opt-in integration test; CI does not start a server.
+- The Docker image is authored but not built in this environment (Docker unavailable).
+  CI validates the Compose file only.
 - Real-vehicle interfaces (intentionally absent).
 - Long-duration soak tests and multi-process deployment.
+- Browser rendering on Safari/Firefox (Chromium/Edge only).

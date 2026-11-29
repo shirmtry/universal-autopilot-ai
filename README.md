@@ -52,11 +52,18 @@ world — with every result explicitly labelled as simulation evidence.
   self-reports, and can force an emergency simulation stop.
 - Headless and live runs, batch runs, fixed-seed reproducibility checks, SHA-256
   telemetry hashing.
-- Evidence package per run: `evidence.json`, `metrics.csv`, `events.csv`.
-- FastAPI REST API, WebSocket telemetry, SQLite persistence with repeatable schema init.
-- React 18 + TypeScript dashboard with eight routes and English/Vietnamese UI.
-- 54 automated backend tests (unit, safety, API, determinism, end-to-end workflows).
-- CI workflows for backend tests, frontend lint/typecheck/build and library validation.
+- Evidence package per run: `evidence.json`, `metrics.csv`, `events.csv`, plus a
+  `manifest.json` with per-file SHA-256 checksums, JSON-schema validation and an
+  integrity-verification endpoint.
+- Multi-seed statistical benchmarks (10 or 30 seeds) with distributions, p95/CI95,
+  failure taxonomy and baseline comparison; see [docs/BENCHMARKING.md](docs/BENCHMARKING.md).
+- FastAPI REST API, WebSocket telemetry, SQLite WAL persistence with Alembic migrations
+  and an optional PostgreSQL backend; see [docs/DATABASE.md](docs/DATABASE.md).
+- React 18 + TypeScript dashboard with nine routes and English/Vietnamese UI.
+- 110 automated backend tests (plus opt-in CARLA, SUMO and PostgreSQL integration tests),
+  28 Vitest/RTL unit tests and 15 Playwright browser scenarios.
+- CI workflows for backend tests, migrations, evidence integrity, frontend unit tests and
+  browser E2E, Docker Compose config, and library validation.
 
 CARLA and SUMO are **optional adapters that only detect availability**. They are never
 started by this project and their absence does not affect any feature.
@@ -117,6 +124,17 @@ Useful URLs:
 
 After a frontend production build (`npm run build`), the backend also serves the SPA at
 <http://127.0.0.1:8000/dashboard>.
+
+### Docker (optional)
+
+```bash
+docker compose up --build                                              # SQLite, http://127.0.0.1:8000
+POSTGRES_PASSWORD=change-me docker compose --profile postgres up --build  # http://127.0.0.1:8001
+```
+
+The image builds the dashboard in a Node stage and serves it from FastAPI on Python 3.12.
+The PostgreSQL profile starts a database, runs migrations automatically and keeps evidence
+in a separate volume. Docker is optional; local development does not require it.
 
 ## Architecture
 
@@ -290,7 +308,7 @@ weather and latency data.
 ## Dashboard
 
 Routes: `/dashboard`, `/simulator`, `/vehicles`, `/ai-lab`, `/scenarios`, `/analytics`,
-`/test-reports`, `/settings`.
+`/benchmarks`, `/test-reports`, `/settings`.
 
 - Dark professional lab theme with cyan/blue accents, responsive down to mobile.
 - All data comes from the API; there are no mock metrics in the UI.
@@ -303,20 +321,30 @@ Routes: `/dashboard`, `/simulator`, `/vehicles`, `/ai-lab`, `/scenarios`, `/anal
 ## Testing
 
 ```bash
-# Backend (unit, safety, API, determinism, workflows)
+# Backend (unit, safety, API, determinism, migrations, adapters, workflows)
 backend/.venv/Scripts/python -m pytest backend/tests -q
 
-# Frontend typecheck + production build
-cd frontend && npm run build
+# Frontend unit tests (Vitest + React Testing Library)
+cd frontend && npm test
 
-# Frontend lint
-cd frontend && npm run lint
+# Frontend browser E2E (Playwright; installs Chromium once)
+cd frontend && npm run test:e2e:install && npm run test:e2e
+
+# Frontend lint, typecheck + production build
+cd frontend && npm run lint && npm run build
+
+# Evidence validator: generates a run in a temp dir and verifies the package
+backend/.venv/Scripts/python scripts/verify_evidence.py --self-test
 ```
 
 Test modules cover geometry, dynamics, tracking, prediction, library validation, every
 safety rule (including fabricated fault snapshots), deterministic telemetry hashes, the
-HTTP contract, evidence generation, JSON/CSV exports, reproducibility and live session
-control. CI runs the same commands without CARLA, SUMO, ROS 2 or a GPU.
+HTTP contract, evidence generation/verification, JSON/CSV exports, reproducibility,
+migrations (fresh, legacy V1/V2, downgrade, FK cascades, concurrency), optional adapter
+honesty and live session control. The browser suite exercises all nine routes plus
+scenarios, simulator, benchmarks and evidence verification. CI runs the same commands
+without CARLA, SUMO, ROS 2 or a GPU; live adapter tests are skipped unless explicitly
+enabled. Details: [docs/TESTING.md](docs/TESTING.md).
 
 ## Configuration
 
@@ -359,19 +387,26 @@ universal-autopilot-ai/
 │   │   ├── prediction/     constant-velocity predictor
 │   │   ├── safety/         independent safety monitor
 │   │   ├── schemas/        Pydantic request/response models
-│   │   ├── services/       simulation, runs, evidence, system status
+│   │   ├── services/       simulation, runs, benchmarks, evidence, system status
 │   │   ├── simulator/      closed-loop runtime
-│   │   └── storage/        SQLite database and repositories
+│   │   └── storage/        SQLite/PostgreSQL layers, repositories, Alembic helpers
+│   ├── migrations/         Alembic environment and revisions
 │   ├── tests/              pytest suite
 │   └── requirements*.txt
 ├── frontend/               React + TypeScript + Vite dashboard
+│   ├── e2e/                Playwright browser scenarios
+│   ├── src/**/*.test.*     Vitest + React Testing Library unit tests
+│   └── playwright.config.ts
 ├── simulation/             local simulator, maps, scenarios, profiles, adapters
 ├── ai/                     extension points and model registry (no weights)
 ├── datasets/               synthetic-only metadata policy
 ├── reports/                generated evidence (git-ignored)
-├── scripts/                setup / dev / test helpers (.sh and .ps1)
-├── docs/                   architecture, simulation, AI, API, testing, safety, GitHub
-├── .github/workflows/      CI and code-quality pipelines
+├── scripts/                setup/dev/test helpers, library + evidence validators, profiler
+├── docs/                   architecture, simulation, AI, API, testing, safety, database,
+│                           benchmarking, CARLA, SUMO, V2 audit and migration guides
+├── Dockerfile              multi-stage image (dashboard build + FastAPI runtime)
+├── docker-compose.yml      SQLite stack and optional PostgreSQL profile
+├── .github/workflows/      CI, code-quality and optional external-simulator jobs
 ├── .env.example
 └── LICENSE
 ```

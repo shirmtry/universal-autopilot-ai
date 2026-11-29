@@ -54,9 +54,16 @@ in PostgreSQL means reimplementing `Database` behind the same repository functio
 
 Tables: `simulation_sessions`, `vehicle_profiles`, `scenarios`, `simulation_runs`,
 `simulation_events`, `safety_events`, `performance_metrics`, `ai_models`, `model_versions`,
-`sensor_records`, `test_reports`, `settings`.
+`sensor_records`, `test_reports`, `benchmarks`, `settings`.
 
-Large binary media (video, rosbags, sensor dumps) are deliberately not stored in SQLite.
+Schema changes are managed by Alembic (`backend/migrations/`) and applied automatically at
+start-up. A legacy V1 database is stamped at the matching revision and upgraded in place
+after a WAL-safe backup. SQLite is the default; setting `UAA_DATABASE_URL` to a PostgreSQL
+DSN switches to `PostgresDatabase` behind the same repository functions. See
+[DATABASE.md](DATABASE.md) and [MIGRATION_V2.md](MIGRATION_V2.md).
+
+Large binary media (video, rosbags, sensor dumps) are deliberately not stored in the
+database.
 
 ### Simulation runtime
 
@@ -99,7 +106,11 @@ the language preference in `localStorage`. Every displayed value comes from the 
   `ai/model_registry/registry.json`.
 - New metrics: add a definition to `backend/app/evaluation/metrics.py` and record it in the
   evaluator; never emit a metric without a definition.
-- PostgreSQL: reimplement `Database` and keep repositories unchanged.
+- New storage backend: implement the same `execute`/`executemany`/`fetchall`/`fetchone`/
+  `scalar`/`close` surface and return it from `create_database`. PostgreSQL already uses
+  this path; repositories are backend-agnostic.
+- New evidence fields: extend `EVIDENCE_REQUIRED` in `evidence_integrity.py`; the manifest
+  and verification API will fail closed until the document matches the schema.
 
 ## Failure modes and handling
 
