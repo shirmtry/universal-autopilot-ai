@@ -54,7 +54,7 @@ jobs:
       - name: Hash evidence and verify V3.1 packages
         id: evidence
         continue-on-error: true
-        run: python scripts/ci/evidence_check.py --print
+        run: python scripts/ci/evidence_check.py --dir reports/overnight --print
       - name: Secret scan
         id: secret_scan
         continue-on-error: true
