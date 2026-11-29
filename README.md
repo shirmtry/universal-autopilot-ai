@@ -144,6 +144,17 @@ and when CARLA is absent the stack reports `BLOCKED`, never `PASS`.
 Full documentation: [docs/V3_1_CARLA_LIVE.md](docs/V3_1_CARLA_LIVE.md) — setup on a
 LEVEL A/B host, API, WebSocket protocol, scenarios, evidence layout and limitations.
 
+### Overnight validation
+
+[`.github/workflows/overnight-validation.yml`](.github/workflows/overnight-validation.yml)
+runs the backend, frontend, Playwright, fixture vehicle/sensor and AI-contract checks
+nightly at 16:00 UTC (23:00 Vietnam) and publishes `HUYTKING-OVERNIGHT-REPORT`, including
+`FINAL_REPORT.md`, `summary.json` and a SHA-256 evidence manifest. CARLA live capture is a
+separate opt-in workflow on an authorized `self-hosted, carla, gpu, linux, x64` runner; a
+host without that runner reports `BLOCKED` instead of fabricating live data.
+
+Details: [docs/OVERNIGHT_AUTOMATION.md](docs/OVERNIGHT_AUTOMATION.md).
+
 ## Quick start
 
 ### Prerequisites
