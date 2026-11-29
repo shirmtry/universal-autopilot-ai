@@ -60,7 +60,9 @@ def _windows_hardware() -> dict:
         "Get-CimInstance Win32_Processor | Select-Object -First 1 "
         "Name,NumberOfCores,NumberOfLogicalProcessors | ConvertTo-Json -Compress"
     )
-    ram = _powershell("[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)")
+    ram = _powershell(
+        "[math]::Round((Get-CimInstance Win32_ComputerSystem).TotalPhysicalMemory/1GB,1)"
+    )
     disk = _powershell(
         "Get-CimInstance Win32_LogicalDisk -Filter 'DeviceType=3' | "
         "Select-Object DeviceID,@{N='free_gb';E={[math]::Round($_.FreeSpace/1GB,1)}},"
@@ -183,7 +185,6 @@ def assess(report: dict) -> dict:
     # thresholds are conservative; anything below is treated as insufficient.
     carla_gpu_ok = has_nvidia and vram >= 6.0
     carla_host_ok = ram >= 16.0 and cores >= 4 and carla_gpu_ok
-    carla_light_ok = ram >= 8.0 and cores >= 2 and (has_nvidia or vram > 0)
 
     return {
         "full_carla_graphical": {
@@ -213,7 +214,9 @@ def assess(report: dict) -> dict:
         },
         "ai_inference": {
             "supported": bool(pkgs.get("torch")) and (has_nvidia or bool(pkgs.get("numpy"))),
-            "mode": "gpu" if has_nvidia else ("cpu" if pkgs.get("torch") else "algorithmic-baseline"),
+            "mode": "gpu"
+            if has_nvidia
+            else ("cpu" if pkgs.get("torch") else "algorithmic-baseline"),
             "reason": (
                 "PyTorch/CUDA present."
                 if pkgs.get("torch") and has_nvidia
@@ -221,7 +224,10 @@ def assess(report: dict) -> dict:
             ),
         },
         "sumo_traffic": {
-            "supported": bool(pkgs.get("traci")) and (shutil.which("sumo") is not None or bool(__import__("os").environ.get("SUMO_HOME"))),
+            "supported": bool(pkgs.get("traci"))
+            and (
+                shutil.which("sumo") is not None or bool(__import__("os").environ.get("SUMO_HOME"))
+            ),
             "reason": "SUMO/traCI not installed in this environment."
             if not pkgs.get("traci")
             else "SUMO toolchain detected.",
