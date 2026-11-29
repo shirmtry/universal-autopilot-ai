@@ -2,9 +2,10 @@ import { useState } from "react";
 import { NavLink, Outlet, useLocation } from "react-router-dom";
 import { useI18n } from "../i18n";
 import { useTelemetryContext } from "../hooks/telemetryContext";
+import { ErrorBoundary } from "./ErrorBoundary";
 import { StatusBadge } from "./ui";
 
-type IconName = "dashboard" | "simulator" | "vehicles" | "ailab" | "scenarios" | "analytics" | "reports" | "settings";
+type IconName = "dashboard" | "simulator" | "vehicles" | "ailab" | "scenarios" | "analytics" | "reports" | "benchmark" | "settings";
 
 const ICON_PATHS: Record<IconName, string[]> = {
   dashboard: ["M4 4h7v7H4z", "M13 4h7v4h-7z", "M13 10h7v10h-7z", "M4 13h7v7H4z"],
@@ -14,6 +15,7 @@ const ICON_PATHS: Record<IconName, string[]> = {
   scenarios: ["M5 4h14v16H5z", "M9 8h6", "M9 12h6", "M9 16h4"],
   analytics: ["M4 20V10", "M10 20V4", "M16 20v-7", "M22 20V7"],
   reports: ["M6 3h9l4 4v14H6z", "M14 3v5h5", "M9 13h7", "M9 17h5"],
+  benchmark: ["M3 3v18h18", "M7 15l3-4 3 2 4-6", "M17 7h3v3"],
   settings: ["M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z", "M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.2 1a7 7 0 0 0-2-1.2L14.4 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.2-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.2-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.2 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"],
 };
 
@@ -36,6 +38,7 @@ const NAV_GROUPS: Array<{ key: string; items: Array<{ to: string; key: string; i
       { to: "/simulator", key: "nav.simulator", icon: "simulator" },
       { to: "/scenarios", key: "nav.scenarios", icon: "scenarios" },
       { to: "/analytics", key: "nav.analytics", icon: "analytics" },
+      { to: "/benchmarks", key: "nav.benchmarks", icon: "benchmark" },
       { to: "/test-reports", key: "nav.reports", icon: "reports" },
     ],
   },
@@ -56,6 +59,7 @@ const PAGE_KEYS: Record<string, string> = {
   "/ai-lab": "nav.ailab",
   "/scenarios": "nav.scenarios",
   "/analytics": "nav.analytics",
+  "/benchmarks": "nav.benchmarks",
   "/test-reports": "nav.reports",
   "/settings": "nav.settings",
 };
@@ -139,7 +143,13 @@ export function Layout() {
         </header>
 
         <main className="content">
-          <Outlet />
+          <ErrorBoundary
+            title={t("error.title")}
+            message={t("error.message")}
+            reloadLabel={t("error.reload")}
+          >
+            <Outlet />
+          </ErrorBoundary>
         </main>
 
         <footer className="app-footer">

@@ -2,6 +2,9 @@ import type {
   AIModel,
   AnalyticsOverview,
   BatchRunResult,
+  BenchmarkResult,
+  BenchmarkSummary,
+  EvidenceVerification,
   Health,
   MapGeometry,
   MetricDefinition,
@@ -36,11 +39,27 @@ export class ApiError extends Error {
   }
 }
 
-async function request<T>(path: string, init?: RequestInit): Promise<T> {
-  const response = await fetch(`${API_BASE}${path}`, {
-    headers: init?.body ? { "Content-Type": "application/json", ...(init?.headers ?? {}) } : init?.headers,
-    ...init,
-  });
+const DEFAULT_TIMEOUT_MS = 20000;
+export const LONG_TIMEOUT_MS = 180000;
+
+async function request<T>(path: string, init?: RequestInit, timeoutMs = DEFAULT_TIMEOUT_MS): Promise<T> {
+  const controller = new AbortController();
+  const timer = window.setTimeout(() => controller.abort(), timeoutMs);
+  let response: Response;
+  try {
+    response = await fetch(`${API_BASE}${path}`, {
+      headers: init?.body ? { "Content-Type": "application/json", ...(init?.headers ?? {}) } : init?.headers,
+      ...init,
+      signal: controller.signal,
+    });
+  } catch (error) {
+    if (error instanceof DOMException && error.name === "AbortError") {
+      throw new ApiError(0, "timeout", `Request timed out after ${Math.round(timeoutMs / 1000)}s.`);
+    }
+    throw error;
+  } finally {
+    window.clearTimeout(timer);
+  }
   const text = await response.text();
   let payload: unknown = null;
   if (text) {
@@ -152,6 +171,19 @@ export const api = {
     }>(`/runs/${encodeURIComponent(id)}/events`),
   verifyReproducibility: (id: string) =>
     request<ReproducibilityResult>(`/runs/${encodeURIComponent(id)}/verify-reproducibility`, { method: "POST" }),
+
+  verifyEvidence: (id: string) =>
+    request<EvidenceVerification>(`/runs/${encodeURIComponent(id)}/verify-evidence`, undefined, LONG_TIMEOUT_MS),
+
+  benchmarks: (limit = 50) => request<BenchmarkSummary[]>(`/benchmarks${qs({ limit })}`),
+  benchmark: (id: string) => request<BenchmarkResult>(`/benchmarks/${encodeURIComponent(id)}`),
+  runBenchmark: (payload: Record<string, unknown>) =>
+    request<BenchmarkResult>("/benchmarks/run", { method: "POST", body: JSON.stringify(payload) }, LONG_TIMEOUT_MS),
+  compareBenchmarks: (payload: { current_id: string; baseline_id: string }) =>
+    request<Record<string, unknown>>("/benchmarks/compare", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
 
   reports: (limit = 100) => request<ReportRecord[]>(`/reports${qs({ limit })}`),
   metricDefinitions: () => request<MetricDefinition[]>("/metrics/definitions"),

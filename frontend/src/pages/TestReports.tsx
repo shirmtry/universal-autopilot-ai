@@ -2,7 +2,7 @@ import { useCallback, useEffect, useMemo, useState } from "react";
 import { Link, useSearchParams } from "react-router-dom";
 import { api, errorMessage, exportUrl, reportFileUrl } from "../lib/api";
 import { num, pct, shortTime, titleCase } from "../lib/format";
-import type { MetricDefinition, MetricRecord, ReportRecord, ReproducibilityResult, RunRecord } from "../types";
+import type { EvidenceVerification, MetricDefinition, MetricRecord, ReportRecord, ReproducibilityResult, RunRecord } from "../types";
 import { useI18n } from "../i18n";
 import {
   Badge,
@@ -43,6 +43,8 @@ export function TestReportsPage() {
   const [checks, setChecks] = useState<Array<{ key?: string; name?: string; pass: boolean; actual?: number; limit?: number; rule?: string }>>([]);
   const [events, setEvents] = useState<RunEventsPayload | null>(null);
   const [repro, setRepro] = useState<ReproducibilityResult | null>(null);
+  const [integrity, setIntegrity] = useState<EvidenceVerification | null>(null);
+  const [checkingIntegrity, setCheckingIntegrity] = useState(false);
   const [verifying, setVerifying] = useState(false);
   const [loading, setLoading] = useState(true);
   const [detailLoading, setDetailLoading] = useState(false);
@@ -76,6 +78,7 @@ export function TestReportsPage() {
   const loadDetail = useCallback(async (runId: string) => {
     setDetailLoading(true);
     setRepro(null);
+    setIntegrity(null);
     try {
       const [runData, metricsData, eventsData] = await Promise.all([
         api.run(runId),
@@ -125,6 +128,19 @@ export function TestReportsPage() {
       setError(errorMessage(err));
     } finally {
       setVerifying(false);
+    }
+  };
+
+  const verifyIntegrity = async () => {
+    if (!selectedRunId) return;
+    setCheckingIntegrity(true);
+    setError(null);
+    try {
+      setIntegrity(await api.verifyEvidence(selectedRunId));
+    } catch (err) {
+      setError(errorMessage(err));
+    } finally {
+      setCheckingIntegrity(false);
     }
   };
 
@@ -219,7 +235,7 @@ export function TestReportsPage() {
                 }
               >
                 <div className="file-links">
-                  {["evidence.json", "metrics.csv", "events.csv"].map((filename) => (
+                  {["evidence.json", "metrics.csv", "events.csv", "manifest.json"].map((filename) => (
                     <a key={filename} className="file-link" href={selectedRunId ? reportFileUrl(selectedRunId, filename) : "#"}>
                       <span className="file-icon" />
                       {filename}
@@ -259,6 +275,64 @@ export function TestReportsPage() {
                   <p className="muted">
                     Only completed runs can be re-executed. The verifier reruns the same scenario, profile,
                     seed and overrides, then compares canonical telemetry hashes.
+                  </p>
+                )}
+              </Panel>
+
+              <Panel
+                title={t("reports.integrity")}
+                subtitle="SHA-256 manifest · schema validation"
+                actions={
+                  <button type="button" className="btn btn-primary btn-sm" disabled={checkingIntegrity} onClick={() => void verifyIntegrity()}>
+                    {checkingIntegrity ? t("reports.checkingIntegrity") : t("reports.verifyIntegrity")}
+                  </button>
+                }
+              >
+                {integrity ? (
+                  <div className="stack">
+                    <div className="tag-row">
+                      <Badge tone={integrity.valid ? "green" : "red"}>
+                        {integrity.valid ? t("reports.integrityValid") : t("reports.integrityInvalid")}
+                      </Badge>
+                      <Badge tone={integrity.manifest_ok ? "green" : "red"}>
+                        {t("reports.manifest")} {integrity.manifest_ok ? "✓" : "✗"}
+                      </Badge>
+                      {integrity.schema_errors.length > 0 && (
+                        <Badge tone="amber">{t("reports.schemaErrors")}: {integrity.schema_errors.length}</Badge>
+                      )}
+                    </div>
+                    <div className="table-wrap">
+                      <table className="table compact">
+                        <thead>
+                          <tr>
+                            <th>file</th>
+                            <th>role</th>
+                            <th>sha256</th>
+                            <th>{t("common.status")}</th>
+                          </tr>
+                        </thead>
+                        <tbody>
+                          {integrity.files.map((file) => (
+                            <tr key={file.path}>
+                              <td className="mono">{file.path}</td>
+                              <td>{file.role ?? "—"}</td>
+                              <td className="mono small">{file.actual_sha256?.slice(0, 16) ?? "—"}…</td>
+                              <td><Badge tone={file.ok ? "green" : "red"}>{file.ok ? "ok" : "mismatch"}</Badge></td>
+                            </tr>
+                          ))}
+                        </tbody>
+                      </table>
+                    </div>
+                    {integrity.errors.length > 0 && (
+                      <ul className="muted small">
+                        {integrity.errors.map((message) => <li key={message}>{message}</li>)}
+                      </ul>
+                    )}
+                  </div>
+                ) : (
+                  <p className="muted">
+                    Recomputes SHA-256 for evidence.json, metrics.csv, events.csv and validates the
+                    manifest checksum plus the evidence schema. Any modification is detected.
                   </p>
                 )}
               </Panel>

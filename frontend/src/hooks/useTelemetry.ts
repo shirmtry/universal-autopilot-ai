@@ -22,6 +22,7 @@ interface TelemetryState {
   session: SessionStatus | null;
   frame: TelemetryFrame | null;
   connected: boolean;
+  reconnectAttempts: number;
   loading: boolean;
   error: string | null;
   history: TelemetrySample[];
@@ -36,6 +37,7 @@ export function useTelemetry() {
     session: null,
     frame: null,
     connected: false,
+    reconnectAttempts: 0,
     loading: true,
     error: null,
     history: [],
@@ -120,6 +122,15 @@ export function useTelemetry() {
     let cancelled = false;
     let retryTimer: number | undefined;
     let pingTimer: number | undefined;
+    let attempt = 0;
+
+    const scheduleReconnect = () => {
+      if (cancelled) return;
+      attempt += 1;
+      const delay = Math.min(15000, 1000 * 2 ** (attempt - 1));
+      setState((prev) => ({ ...prev, connected: false, reconnectAttempts: attempt }));
+      retryTimer = window.setTimeout(connect, delay);
+    };
 
     const connect = () => {
       if (cancelled) return;
@@ -127,13 +138,14 @@ export function useTelemetry() {
       try {
         socket = new WebSocket(telemetrySocketUrl());
       } catch {
-        retryTimer = window.setTimeout(connect, 2000);
+        scheduleReconnect();
         return;
       }
       socketRef.current = socket;
       socket.onopen = () => {
         if (cancelled) return;
-        setState((prev) => ({ ...prev, connected: true }));
+        attempt = 0;
+        setState((prev) => ({ ...prev, connected: true, reconnectAttempts: 0 }));
         window.clearInterval(pingTimer);
         pingTimer = window.setInterval(() => {
           if (socket.readyState === WebSocket.OPEN) socket.send("status");
@@ -155,8 +167,7 @@ export function useTelemetry() {
       socket.onclose = () => {
         if (cancelled) return;
         window.clearInterval(pingTimer);
-        setState((prev) => ({ ...prev, connected: false }));
-        retryTimer = window.setTimeout(connect, 1800);
+        scheduleReconnect();
       };
       socket.onerror = () => {
         socket.close();

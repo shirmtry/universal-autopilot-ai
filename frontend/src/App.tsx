@@ -6,6 +6,7 @@ import { VehiclesPage } from "./pages/Vehicles";
 import { AiLabPage } from "./pages/AiLab";
 import { ScenariosPage } from "./pages/Scenarios";
 import { AnalyticsPage } from "./pages/Analytics";
+import { BenchmarksPage } from "./pages/Benchmarks";
 import { TestReportsPage } from "./pages/TestReports";
 import { SettingsPage } from "./pages/Settings";
 import { Link } from "react-router-dom";
@@ -35,6 +36,7 @@ export function App() {
         <Route path="/ai-lab" element={<AiLabPage />} />
         <Route path="/scenarios" element={<ScenariosPage />} />
         <Route path="/analytics" element={<AnalyticsPage />} />
+        <Route path="/benchmarks" element={<BenchmarksPage />} />
         <Route path="/test-reports" element={<TestReportsPage />} />
         <Route path="/settings" element={<SettingsPage />} />
         <Route path="*" element={<NotFound />} />

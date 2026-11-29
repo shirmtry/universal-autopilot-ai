@@ -478,3 +478,112 @@ export interface ReproducibilityResult {
   repeat_ticks: number;
   repeat_outcome: string;
 }
+export interface StatSummary {
+  n: number;
+  mean: number | null;
+  median: number | null;
+  std: number | null;
+  min: number | null;
+  max: number | null;
+  p50: number | null;
+  p95: number | null;
+  ci95: number | null;
+}
+
+export interface SeedResult {
+  seed: number;
+  run_id: string;
+  outcome: string;
+  success: boolean;
+  done_reason?: string | null;
+  collision_count?: number | null;
+  red_light_violation_count?: number | null;
+  route_completion_pct?: number | null;
+  failed_checks?: string[];
+  failure_categories: string[];
+}
+
+export interface ScenarioBenchmark {
+  scenario_id: string;
+  scenario_name: string;
+  difficulty?: string;
+  map_id?: string;
+  profile_ids?: string[];
+  model_id?: string | null;
+  run_count: number;
+  passes: number;
+  fails: number;
+  aborted: number;
+  success_rate: number;
+  metrics: Record<string, StatSummary>;
+  failure_categories: Record<string, number>;
+  safety: {
+    collisions: number;
+    red_light_violations: number;
+    lane_violations: number;
+    emergency_stops: number;
+    verdict: "clean" | "degraded" | "unsafe";
+  };
+  seed_results: SeedResult[];
+}
+
+export interface BenchmarkOverall {
+  scenarios: number;
+  runs: number;
+  passes: number;
+  fails: number;
+  aborted: number;
+  success_rate: number;
+  failure_categories: Record<string, number>;
+  safety: ScenarioBenchmark["safety"];
+}
+
+export interface BenchmarkResult {
+  benchmark_id: string;
+  name: string;
+  created_at: string;
+  status: string;
+  benchmark_version?: string;
+  config: Record<string, unknown>;
+  overall: BenchmarkOverall;
+  scenarios: ScenarioBenchmark[];
+  baseline_comparison?: {
+    baseline_benchmark_id: string;
+    regressions: string[];
+    improvements: string[];
+    scenarios: Array<{
+      scenario_id: string;
+      scenario_name: string;
+      success_rate_delta: number;
+      safety_deltas: Record<string, number>;
+      metric_mean_deltas: Record<string, number>;
+    }>;
+  };
+  notes?: string[];
+}
+
+export interface BenchmarkSummary {
+  benchmark_id: string;
+  name: string;
+  created_at: string;
+  status: string;
+  config: Record<string, unknown>;
+  overall: BenchmarkOverall | null;
+  scenario_count: number;
+}
+
+export interface EvidenceVerification {
+  run_id: string;
+  valid: boolean;
+  manifest_present: boolean;
+  manifest_ok: boolean;
+  schema_errors: string[];
+  errors: string[];
+  files: Array<{
+    path: string;
+    role?: string;
+    ok: boolean;
+    expected_sha256?: string;
+    actual_sha256?: string;
+  }>;
+}
