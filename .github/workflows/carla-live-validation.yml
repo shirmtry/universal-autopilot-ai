@@ -1,0 +1,91 @@
+name: CARLA Live Validation (GPU runner only)
+
+# This workflow never runs on GitHub-hosted runners. It only runs on a
+# self-hosted runner that an administrator has registered with the labels
+# self-hosted, carla, gpu, linux, x64. If no such runner exists, do not dispatch
+# it: GitHub would queue the job indefinitely. The overnight pipeline reports
+# CARLA live as BLOCKED instead.
+on:
+  workflow_call:
+    inputs:
+      retention-days:
+        description: Artifact retention in days.
+        type: number
+        default: 7
+  workflow_dispatch:
+    inputs:
+      confirm_live:
+        description: "I confirm an authorized CARLA GPU runner is online."
+        type: boolean
+        default: false
+
+permissions:
+  contents: read
+
+jobs:
+  carla_live:
+    name: CARLA live capture (authorized GPU runner)
+    if: ${{ github.event_name != 'workflow_dispatch' || inputs.confirm_live }}
+    runs-on: [self-hosted, carla, gpu, linux, x64]
+    timeout-minutes: 90
+    env:
+      CARLA_LIVE_ENABLED: ${{ vars.CARLA_LIVE_ENABLED }}
+      UAA_CARLA_LIVE: "1"
+      CARLA_HOST: ${{ vars.CARLA_HOST || '127.0.0.1' }}
+      CARLA_RPC_PORT: ${{ vars.CARLA_RPC_PORT || '2000' }}
+      OVERNIGHT_RUNNER_TYPE: self-hosted-gpu
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -r requirements-dev.txt
+      - name: Validate GPU runner hardware
+        run: |
+          nvidia-smi
+          nvidia-smi --query-gpu=name,memory.total,driver_version --format=csv
+          mkdir -p reports/overnight
+          python scripts/ci/hardware_preflight.py --print
+      - name: Require an explicit live gate
+        run: |
+          python - <<'PY'
+          import json
+          import sys
+          from pathlib import Path
+
+          report = json.loads(Path("reports/overnight/hardware.json").read_text(encoding="utf-8"))
+          level = report.get("level")
+          allowed = bool(report.get("carla_live_allowed"))
+          print(f"level={level} carla_live_allowed={allowed}")
+          if level != "LEVEL_A_CARLA_LIVE_READY" or not allowed:
+              print(
+                  "BLOCKED: hardware is not LEVEL_A_CARLA_LIVE_READY with CARLA_LIVE_ENABLED=true. "
+                  "See reports/overnight/hardware.json.",
+                  file=sys.stderr,
+              )
+              raise SystemExit(1)
+          PY
+      - name: Run real CARLA live validation
+        id: live
+        continue-on-error: true
+        run: python scripts/ci/carla_live_validation.py --print
+      - name: Upload CARLA live evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUYTKING-CARLA-LIVE-EVIDENCE
+          path: |
+            reports/overnight/carla-live-results.json
+            reports/overnight/live-evidence
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: warn
+      - name: Enforce live status
+        if: always()
+        run: python scripts/ci/check_status.py reports/overnight/carla-live-results.json
