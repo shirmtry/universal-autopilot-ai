@@ -9,7 +9,7 @@ GPU-gated workflow.
 
 | Workflow | Trigger | Runner | Purpose |
 | --- | --- | --- | --- |
-| `overnight-validation.yml` | `workflow_dispatch`, nightly `0 16 * * *` UTC | `ubuntu-latest` | Orchestrator, job summary and final report |
+| `overnight-validation.yml` | `workflow_dispatch`, nightly `0 16 * * *` UTC, PR label `run-overnight` | `ubuntu-latest` | Orchestrator, job summary and final report |
 | `overnight-backend.yml` | called | `ubuntu-latest` | pytest + JUnit, Ruff, Ruff format |
 | `overnight-frontend.yml` | called | `ubuntu-latest` | ESLint, TypeScript, build, Vitest, Playwright screenshots |
 | `overnight-simulation.yml` | called | `ubuntu-latest` | Hardware preflight, fixture vehicle/sensors/AI |
@@ -20,8 +20,11 @@ GPU-gated workflow.
 
 `0 16 * * *` UTC is 23:00 in Vietnam (Asia/Ho_Chi_Minh, UTC+7). GitHub only
 runs scheduled workflows that exist on the repository's **default branch**.
-The orchestrator must therefore be merged into the default branch before the
-nightly schedule can fire; dispatching it manually works from any branch.
+`workflow_dispatch` has the same registration requirement: the API returns
+`404 workflow not found on the default branch` until the file is merged.
+Before that happens, the pipeline can still be executed on a pull request by
+adding the `run-overnight` label (the `pull_request: [labeled]` trigger).
+Other labels are ignored, so unrelated label changes do not start a run.
 
 The concurrency group `overnight-validation-<ref>` with
 `cancel-in-progress: false` prevents duplicate nightly runs; a new night waits
