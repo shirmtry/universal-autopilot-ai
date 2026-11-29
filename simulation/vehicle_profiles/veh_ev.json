@@ -1,0 +1,48 @@
+{
+  "id": "veh_ev",
+  "name": "Electric Sedan",
+  "category": "electric_car",
+  "description": "Battery-electric sedan with instant torque and regenerative deceleration.",
+  "dimensions": {
+    "length": 4.8,
+    "width": 1.88,
+    "height": 1.46
+  },
+  "mass_kg": 1850,
+  "wheelbase_m": 2.9,
+  "max_speed_kmh": 225,
+  "steering": {
+    "max_angle_deg": 34,
+    "max_rate_deg_s": 95
+  },
+  "braking": {
+    "max_decel_mps2": 9.0,
+    "emergency_decel_mps2": 10.0
+  },
+  "acceleration": {
+    "max_accel_mps2": 4.4
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 8.4,
+    "drag_coefficient": 0.23,
+    "rolling_resistance": 0.011,
+    "steer_gain": 1.02
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 110,
+      "fov_deg": 110
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 80
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 160
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

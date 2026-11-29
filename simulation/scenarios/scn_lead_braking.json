@@ -1,0 +1,76 @@
+{
+  "scenario_id": "scn_lead_braking",
+  "scenario_name": "Lead vehicle braking",
+  "description": "Lead vehicle performs a hard brake at t=5s; ego must keep a safe gap.",
+  "difficulty": "medium",
+  "environment": "urban",
+  "map_id": "straight_road",
+  "vehicle_profile": "veh_sedan",
+  "traffic_configuration": {
+    "density": "low",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "sr_eb",
+        "s": 35,
+        "speed_kmh": 40,
+        "profile": "veh_suv"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "clear",
+    "visibility": 1.0,
+    "friction": 1.0,
+    "ambient_lux": 10000
+  },
+  "initial_conditions": {
+    "ego_lane": "sr_eb",
+    "ego_s": 5.0,
+    "ego_speed_kmh": 40
+  },
+  "random_seed": 1018,
+  "time_limit": 45,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 2,
+    "min_route_completion_pct": 55,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 0,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 40
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [
+    {
+      "at_sim_time": 5.0,
+      "type": "lead_vehicle_brake",
+      "data": {
+        "actor_id": "t1",
+        "decel_mps2": 4.5
+      }
+    }
+  ],
+  "tags": [
+    "interaction",
+    "braking"
+  ]
+}

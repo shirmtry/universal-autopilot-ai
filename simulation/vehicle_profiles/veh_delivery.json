@@ -1,0 +1,48 @@
+{
+  "id": "veh_delivery",
+  "name": "Delivery Van",
+  "category": "delivery_vehicle",
+  "description": "Short-hop delivery van with frequent stop-start dynamics.",
+  "dimensions": {
+    "length": 5.4,
+    "width": 1.95,
+    "height": 2.3
+  },
+  "mass_kg": 2500,
+  "wheelbase_m": 3.1,
+  "max_speed_kmh": 130,
+  "steering": {
+    "max_angle_deg": 33,
+    "max_rate_deg_s": 85
+  },
+  "braking": {
+    "max_decel_mps2": 7.4,
+    "emergency_decel_mps2": 8.2
+  },
+  "acceleration": {
+    "max_accel_mps2": 2.2
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 5.8,
+    "drag_coefficient": 0.4,
+    "rolling_resistance": 0.016,
+    "steer_gain": 0.92
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 85,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 50
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 110
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

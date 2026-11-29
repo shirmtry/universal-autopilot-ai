@@ -1,0 +1,130 @@
+{
+  "scenario_id": "scn_dense_traffic",
+  "scenario_name": "Dense urban traffic",
+  "description": "Ten surrounding vehicles with mixed speeds and profiles.",
+  "difficulty": "hard",
+  "environment": "urban",
+  "map_id": "straight_road",
+  "vehicle_profile": "veh_sedan",
+  "traffic_configuration": {
+    "density": "high",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "sr_eb",
+        "s": 45,
+        "speed_kmh": 25,
+        "profile": "veh_suv"
+      },
+      {
+        "id": "t2",
+        "lane": "sr_eb",
+        "s": 90,
+        "speed_kmh": 32,
+        "profile": "veh_compact"
+      },
+      {
+        "id": "t3",
+        "lane": "sr_eb",
+        "s": 150,
+        "speed_kmh": 28,
+        "profile": "veh_delivery"
+      },
+      {
+        "id": "t4",
+        "lane": "sr_wb",
+        "s": 40,
+        "speed_kmh": 45,
+        "profile": "veh_sports"
+      },
+      {
+        "id": "t5",
+        "lane": "sr_wb",
+        "s": 110,
+        "speed_kmh": 38,
+        "profile": "veh_bus"
+      },
+      {
+        "id": "t6",
+        "lane": "sr_wb",
+        "s": 170,
+        "speed_kmh": 42,
+        "profile": "veh_ev"
+      },
+      {
+        "id": "t7",
+        "lane": "sr_eb",
+        "s": 200,
+        "speed_kmh": 30,
+        "profile": "veh_pickup"
+      },
+      {
+        "id": "t8",
+        "lane": "sr_wb",
+        "s": 210,
+        "speed_kmh": 35,
+        "profile": "veh_truck"
+      },
+      {
+        "id": "t9",
+        "lane": "sr_eb",
+        "s": 120,
+        "speed_kmh": 26,
+        "profile": "veh_ev"
+      },
+      {
+        "id": "t10",
+        "lane": "sr_wb",
+        "s": 80,
+        "speed_kmh": 33,
+        "profile": "veh_sedan"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "clear",
+    "visibility": 1.0,
+    "friction": 1.0,
+    "ambient_lux": 10000
+  },
+  "initial_conditions": {
+    "ego_lane": "sr_eb",
+    "ego_s": 5.0,
+    "ego_speed_kmh": 30
+  },
+  "random_seed": 1008,
+  "time_limit": 60,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 3,
+    "min_route_completion_pct": 80,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 0,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 40
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [],
+  "tags": [
+    "dense",
+    "interaction"
+  ]
+}

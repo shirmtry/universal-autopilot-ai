@@ -1,0 +1,48 @@
+{
+  "id": "veh_sports",
+  "name": "Sports Coupe",
+  "category": "sports_car",
+  "description": "High-grip, high-acceleration platform with a very low roofline.",
+  "dimensions": {
+    "length": 4.5,
+    "width": 1.9,
+    "height": 1.25
+  },
+  "mass_kg": 1380,
+  "wheelbase_m": 2.6,
+  "max_speed_kmh": 290,
+  "steering": {
+    "max_angle_deg": 32,
+    "max_rate_deg_s": 120
+  },
+  "braking": {
+    "max_decel_mps2": 10.5,
+    "emergency_decel_mps2": 11.5
+  },
+  "acceleration": {
+    "max_accel_mps2": 5.2
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 10.5,
+    "drag_coefficient": 0.3,
+    "rolling_resistance": 0.01,
+    "steer_gain": 1.12
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 100,
+      "fov_deg": 95
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 70
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 140
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

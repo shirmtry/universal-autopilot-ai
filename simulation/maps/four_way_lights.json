@@ -1,0 +1,375 @@
+{
+  "id": "four_way_lights",
+  "name": "Signalised four-way intersection",
+  "description": "Cross intersection with two lanes per direction.",
+  "bounds": {
+    "min_x": -160,
+    "min_y": -160,
+    "max_x": 160,
+    "max_y": 160
+  },
+  "lanes": [
+    {
+      "id": "ew_eb_w",
+      "points": [
+        [
+          -140,
+          -3.5
+        ],
+        [
+          -8,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [],
+      "successors": [
+        "ew_eb_m"
+      ]
+    },
+    {
+      "id": "ew_eb_m",
+      "points": [
+        [
+          -8,
+          -3.5
+        ],
+        [
+          8,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ew_eb_w"
+      ],
+      "successors": [
+        "ew_eb_e"
+      ]
+    },
+    {
+      "id": "ew_eb_e",
+      "points": [
+        [
+          8,
+          -3.5
+        ],
+        [
+          140,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ew_eb_m"
+      ],
+      "successors": []
+    },
+    {
+      "id": "ew_wb_e",
+      "points": [
+        [
+          140,
+          3.5
+        ],
+        [
+          8,
+          3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [],
+      "successors": [
+        "ew_wb_m"
+      ]
+    },
+    {
+      "id": "ew_wb_m",
+      "points": [
+        [
+          8,
+          3.5
+        ],
+        [
+          -8,
+          3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ew_wb_e"
+      ],
+      "successors": [
+        "ew_wb_w"
+      ]
+    },
+    {
+      "id": "ew_wb_w",
+      "points": [
+        [
+          -8,
+          3.5
+        ],
+        [
+          -140,
+          3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ew_wb_m"
+      ],
+      "successors": []
+    },
+    {
+      "id": "ns_sb_n",
+      "points": [
+        [
+          -3.5,
+          140
+        ],
+        [
+          -3.5,
+          8
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [],
+      "successors": [
+        "ns_sb_m"
+      ]
+    },
+    {
+      "id": "ns_sb_m",
+      "points": [
+        [
+          -3.5,
+          8
+        ],
+        [
+          -3.5,
+          -8
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ns_sb_n"
+      ],
+      "successors": [
+        "ns_sb_s"
+      ]
+    },
+    {
+      "id": "ns_sb_s",
+      "points": [
+        [
+          -3.5,
+          -8
+        ],
+        [
+          -3.5,
+          -140
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ns_sb_m"
+      ],
+      "successors": []
+    },
+    {
+      "id": "ns_nb_s",
+      "points": [
+        [
+          3.5,
+          -140
+        ],
+        [
+          3.5,
+          -8
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [],
+      "successors": [
+        "ns_nb_m"
+      ]
+    },
+    {
+      "id": "ns_nb_m",
+      "points": [
+        [
+          3.5,
+          -8
+        ],
+        [
+          3.5,
+          8
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ns_nb_s"
+      ],
+      "successors": [
+        "ns_nb_n"
+      ]
+    },
+    {
+      "id": "ns_nb_n",
+      "points": [
+        [
+          3.5,
+          8
+        ],
+        [
+          3.5,
+          140
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [
+        "ns_nb_m"
+      ],
+      "successors": []
+    }
+  ],
+  "intersections": [
+    {
+      "id": "box_center",
+      "center": [
+        0,
+        0
+      ],
+      "size": [
+        16,
+        16
+      ]
+    }
+  ],
+  "traffic_lights": [
+    {
+      "id": "tl_ew",
+      "lanes": [
+        "ew_eb_w",
+        "ew_wb_e"
+      ],
+      "stop_line_offset": 1.5,
+      "cycle": {
+        "green": 13,
+        "yellow": 3,
+        "red": 14,
+        "offset": 0
+      }
+    },
+    {
+      "id": "tl_ns",
+      "lanes": [
+        "ns_sb_n",
+        "ns_nb_s"
+      ],
+      "stop_line_offset": 1.5,
+      "cycle": {
+        "green": 12,
+        "yellow": 3,
+        "red": 15,
+        "offset": 15
+      }
+    }
+  ],
+  "crosswalks": [
+    {
+      "id": "cw_west",
+      "center": [
+        -11,
+        0
+      ],
+      "size": [
+        4,
+        9
+      ],
+      "heading": 0,
+      "lanes": [
+        "ew_eb_w"
+      ]
+    },
+    {
+      "id": "cw_east",
+      "center": [
+        11,
+        0
+      ],
+      "size": [
+        4,
+        9
+      ],
+      "heading": 0,
+      "lanes": [
+        "ew_wb_e"
+      ]
+    },
+    {
+      "id": "cw_north",
+      "center": [
+        0,
+        11
+      ],
+      "size": [
+        9,
+        4
+      ],
+      "heading": 0,
+      "lanes": [
+        "ns_sb_n"
+      ]
+    },
+    {
+      "id": "cw_south",
+      "center": [
+        0,
+        -11
+      ],
+      "size": [
+        9,
+        4
+      ],
+      "heading": 0,
+      "lanes": [
+        "ns_nb_s"
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "id": "sign_50_w",
+      "type": "speed_limit",
+      "value": 50,
+      "position": [
+        -60,
+        6.5
+      ],
+      "heading": 0
+    }
+  ],
+  "spawn": {
+    "ego_lane": "ew_eb_w",
+    "ego_s": 5.0
+  },
+  "default_route": [
+    "ew_eb_w",
+    "ew_eb_m",
+    "ew_eb_e"
+  ]
+}

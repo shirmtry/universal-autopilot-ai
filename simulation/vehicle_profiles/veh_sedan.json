@@ -1,0 +1,48 @@
+{
+  "id": "veh_sedan",
+  "name": "Mid-size Sedan",
+  "category": "sedan",
+  "description": "Balanced reference vehicle used as the default research platform.",
+  "dimensions": {
+    "length": 4.7,
+    "width": 1.82,
+    "height": 1.45
+  },
+  "mass_kg": 1500,
+  "wheelbase_m": 2.75,
+  "max_speed_kmh": 210,
+  "steering": {
+    "max_angle_deg": 35,
+    "max_rate_deg_s": 90
+  },
+  "braking": {
+    "max_decel_mps2": 8.5,
+    "emergency_decel_mps2": 9.5
+  },
+  "acceleration": {
+    "max_accel_mps2": 3.2
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 7.8,
+    "drag_coefficient": 0.29,
+    "rolling_resistance": 0.012,
+    "steer_gain": 1.0
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 120
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

@@ -1,0 +1,48 @@
+{
+  "id": "veh_compact",
+  "name": "Compact City Car",
+  "category": "compact_car",
+  "description": "Light, narrow city car with a short wheelbase and limited top speed.",
+  "dimensions": {
+    "length": 3.7,
+    "width": 1.68,
+    "height": 1.5
+  },
+  "mass_kg": 1050,
+  "wheelbase_m": 2.45,
+  "max_speed_kmh": 160,
+  "steering": {
+    "max_angle_deg": 38,
+    "max_rate_deg_s": 110
+  },
+  "braking": {
+    "max_decel_mps2": 8.0,
+    "emergency_decel_mps2": 9.0
+  },
+  "acceleration": {
+    "max_accel_mps2": 2.6
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 7.0,
+    "drag_coefficient": 0.33,
+    "rolling_resistance": 0.013,
+    "steer_gain": 1.0
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 80,
+      "fov_deg": 90
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 50
+    },
+    "radar": {
+      "enabled": false,
+      "range_m": 0
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

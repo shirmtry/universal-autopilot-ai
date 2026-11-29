@@ -1,0 +1,48 @@
+{
+  "id": "veh_truck",
+  "name": "Heavy Truck",
+  "category": "truck",
+  "description": "Articulated-style heavy truck model with very long braking distances.",
+  "dimensions": {
+    "length": 14.5,
+    "width": 2.5,
+    "height": 3.6
+  },
+  "mass_kg": 22000,
+  "wheelbase_m": 6.4,
+  "max_speed_kmh": 90,
+  "steering": {
+    "max_angle_deg": 24,
+    "max_rate_deg_s": 40
+  },
+  "braking": {
+    "max_decel_mps2": 4.6,
+    "emergency_decel_mps2": 5.4
+  },
+  "acceleration": {
+    "max_accel_mps2": 1.1
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 3.2,
+    "drag_coefficient": 0.72,
+    "rolling_resistance": 0.022,
+    "steer_gain": 0.7
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 80,
+      "fov_deg": 110
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 55
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 120
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

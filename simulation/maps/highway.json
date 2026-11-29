@@ -1,0 +1,137 @@
+{
+  "id": "highway",
+  "name": "Three-lane highway",
+  "description": "Three lanes per direction with a 110 km/h simulated limit.",
+  "bounds": {
+    "min_x": -40,
+    "min_y": -40,
+    "max_x": 460,
+    "max_y": 40
+  },
+  "lanes": [
+    {
+      "id": "hw_1",
+      "points": [
+        [
+          -30,
+          -3.5
+        ],
+        [
+          450,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 110,
+      "predecessors": [],
+      "successors": []
+    },
+    {
+      "id": "hw_2",
+      "points": [
+        [
+          -30,
+          -7.0
+        ],
+        [
+          450,
+          -7.0
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 110,
+      "predecessors": [],
+      "successors": []
+    },
+    {
+      "id": "hw_3",
+      "points": [
+        [
+          -30,
+          -10.5
+        ],
+        [
+          450,
+          -10.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 110,
+      "predecessors": [],
+      "successors": []
+    },
+    {
+      "id": "ow_1",
+      "points": [
+        [
+          450,
+          3.5
+        ],
+        [
+          -30,
+          3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 110,
+      "predecessors": [],
+      "successors": []
+    },
+    {
+      "id": "ow_2",
+      "points": [
+        [
+          450,
+          7.0
+        ],
+        [
+          -30,
+          7.0
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 110,
+      "predecessors": [],
+      "successors": []
+    },
+    {
+      "id": "ow_3",
+      "points": [
+        [
+          450,
+          10.5
+        ],
+        [
+          -30,
+          10.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 110,
+      "predecessors": [],
+      "successors": []
+    }
+  ],
+  "intersections": [],
+  "traffic_lights": [],
+  "crosswalks": [],
+  "signs": [
+    {
+      "id": "sign_110",
+      "type": "speed_limit",
+      "value": 110,
+      "position": [
+        20,
+        14
+      ],
+      "heading": 0
+    }
+  ],
+  "spawn": {
+    "ego_lane": "hw_2",
+    "ego_s": 10.0
+  },
+  "default_route": [
+    "hw_2"
+  ]
+}

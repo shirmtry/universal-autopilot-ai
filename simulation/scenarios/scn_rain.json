@@ -1,0 +1,74 @@
+{
+  "scenario_id": "scn_rain",
+  "scenario_name": "Rain simulation",
+  "description": "Wet road with reduced friction and visibility.",
+  "difficulty": "medium",
+  "environment": "urban",
+  "map_id": "straight_road",
+  "vehicle_profile": "veh_sedan",
+  "traffic_configuration": {
+    "density": "low",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "sr_eb",
+        "s": 70,
+        "speed_kmh": 30,
+        "profile": "veh_sedan"
+      },
+      {
+        "id": "t2",
+        "lane": "sr_wb",
+        "s": 60,
+        "speed_kmh": 35,
+        "profile": "veh_suv"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "rain",
+    "visibility": 0.72,
+    "friction": 0.68,
+    "ambient_lux": 1200
+  },
+  "initial_conditions": {
+    "ego_lane": "sr_eb",
+    "ego_s": 5.0,
+    "ego_speed_kmh": 30
+  },
+  "random_seed": 1011,
+  "time_limit": 60,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 2,
+    "min_route_completion_pct": 90,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 0,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 40
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [],
+  "tags": [
+    "weather",
+    "rain"
+  ]
+}

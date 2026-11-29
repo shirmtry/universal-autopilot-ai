@@ -1,0 +1,156 @@
+{
+  "id": "merge",
+  "name": "Highway on-ramp merge",
+  "description": "Acceleration ramp merging into the main carriageway.",
+  "bounds": {
+    "min_x": -60,
+    "min_y": -40,
+    "max_x": 240,
+    "max_y": 40
+  },
+  "lanes": [
+    {
+      "id": "main_lane",
+      "points": [
+        [
+          -30,
+          -3.5
+        ],
+        [
+          0,
+          -3.5
+        ],
+        [
+          30,
+          -3.5
+        ],
+        [
+          58,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 80,
+      "predecessors": [],
+      "successors": [
+        "merge_lane",
+        "ramp"
+      ]
+    },
+    {
+      "id": "ramp",
+      "points": [
+        [
+          -40,
+          -26
+        ],
+        [
+          -20,
+          -24
+        ],
+        [
+          0,
+          -20
+        ],
+        [
+          18,
+          -15
+        ],
+        [
+          32,
+          -10
+        ],
+        [
+          44,
+          -6
+        ],
+        [
+          52,
+          -3.5
+        ],
+        [
+          60,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 60,
+      "predecessors": [],
+      "successors": [
+        "merge_lane"
+      ]
+    },
+    {
+      "id": "merge_lane",
+      "points": [
+        [
+          60,
+          -3.5
+        ],
+        [
+          90,
+          -3.5
+        ],
+        [
+          150,
+          -3.5
+        ],
+        [
+          220,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 80,
+      "predecessors": [
+        "main_lane",
+        "ramp"
+      ],
+      "successors": []
+    },
+    {
+      "id": "main_opp",
+      "points": [
+        [
+          220,
+          3.5
+        ],
+        [
+          58,
+          3.5
+        ],
+        [
+          -30,
+          3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 80,
+      "predecessors": [],
+      "successors": []
+    }
+  ],
+  "intersections": [],
+  "traffic_lights": [],
+  "crosswalks": [],
+  "signs": [
+    {
+      "id": "sign_merge",
+      "type": "merge",
+      "value": null,
+      "position": [
+        0,
+        -28
+      ],
+      "heading": 0.3
+    }
+  ],
+  "spawn": {
+    "ego_lane": "ramp",
+    "ego_s": 5.0
+  },
+  "default_route": [
+    "ramp",
+    "merge_lane"
+  ]
+}

@@ -1,0 +1,109 @@
+{
+  "models": [
+    {
+      "id": "model_stack_baseline_v1",
+      "name": "Simulation Baseline Stack",
+      "version": "1.0.0",
+      "kind": "stack",
+      "status": "validated_in_simulation",
+      "validated": true,
+      "description": "Ground-truth perception (simulation sensors), nearest-neighbour tracking, constant-velocity prediction, rule-based lane planner and pure-pursuit/PID control. Validated only inside the local simulator.",
+      "metrics": {
+        "validation_scope": "automated simulation tests",
+        "real_world_claims": "none"
+      }
+    },
+    {
+      "id": "model_gt_perception_v1",
+      "name": "Ground-Truth Perception",
+      "version": "1.0.0",
+      "kind": "perception",
+      "status": "demonstration",
+      "validated": false,
+      "description": "Reads simulation ground-truth actor poses with simulated sensor range, visibility and failure gating. This is NOT camera-based computer-vision accuracy.",
+      "metrics": {
+        "detection_accuracy_claim": "none - ground truth passthrough",
+        "modes": ["ground_truth"]
+      }
+    },
+    {
+      "id": "model_cv_demo_v1",
+      "name": "Heuristic CV Demonstration",
+      "version": "0.1.0",
+      "kind": "perception",
+      "status": "demonstration",
+      "validated": false,
+      "description": "Adds distance and visibility dependent noise plus deterministic misses to ground-truth detections to exercise the pipeline. Demonstration only.",
+      "metrics": {
+        "detection_accuracy_claim": "none - synthetic perturbation",
+        "modes": ["demo_perception"]
+      }
+    },
+    {
+      "id": "model_yolo_v8n",
+      "name": "YOLOv8n detector",
+      "version": "not installed",
+      "kind": "detection",
+      "status": "unavailable",
+      "validated": false,
+      "description": "Optional pretrained detector slot. Weights and runtime are not installed; the CVModelInterface documents the integration contract.",
+      "metrics": {
+        "reason": "ultralytics/torch not installed in this environment",
+        "interface": "backend/app/perception/cv_interface.py"
+      }
+    },
+    {
+      "id": "model_tracker_nn_v1",
+      "name": "Nearest-Neighbour Tracker",
+      "version": "1.0.0",
+      "kind": "tracking",
+      "status": "validated_in_simulation",
+      "validated": true,
+      "description": "Greedy nearest-neighbour association with constant-velocity gating and track age/confidence decay.",
+      "metrics": {
+        "validation_scope": "simulation unit and integration tests",
+        "association_gate_m": 3.0
+      }
+    },
+    {
+      "id": "model_predictor_cv_v1",
+      "name": "Constant-Velocity Predictor",
+      "version": "1.0.0",
+      "kind": "prediction",
+      "status": "validated_in_simulation",
+      "validated": true,
+      "description": "Two-second constant-velocity trajectory extrapolation with uncertainty growth and route-corridor conflict scoring.",
+      "metrics": {
+        "horizon_s": 2.0,
+        "validation_scope": "simulation tests",
+        "real_world_claims": "none"
+      }
+    },
+    {
+      "id": "model_planner_rule_v1",
+      "name": "Rule-Based Lane Planner",
+      "version": "1.0.0",
+      "kind": "planning",
+      "status": "validated_in_simulation",
+      "validated": true,
+      "description": "Deterministic route-following planner with obstacle, traffic-light, weather, boundary and degraded-sensor handling.",
+      "metrics": {
+        "determinism": "verified by repeat-seed tests",
+        "real_world_claims": "none"
+      }
+    },
+    {
+      "id": "model_controller_pp_v1",
+      "name": "Pure-Pursuit + PID Controller",
+      "version": "1.0.0",
+      "kind": "control",
+      "status": "validated_in_simulation",
+      "validated": true,
+      "description": "Longitudinal PID and lateral pure-pursuit controller constrained by the virtual vehicle profile.",
+      "metrics": {
+        "validation_scope": "simulation tests",
+        "real_world_claims": "none"
+      }
+    }
+  ]
+}

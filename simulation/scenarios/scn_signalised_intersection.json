@@ -1,0 +1,74 @@
+{
+  "scenario_id": "scn_signalised_intersection",
+  "scenario_name": "Traffic-light intersection",
+  "description": "Signalised crossroads: ego must obey the east-west signal phase.",
+  "difficulty": "medium",
+  "environment": "intersection",
+  "map_id": "four_way_lights",
+  "vehicle_profile": "veh_ev",
+  "traffic_configuration": {
+    "density": "low",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "ew_eb_w",
+        "s": 60,
+        "speed_kmh": 30,
+        "profile": "veh_sedan"
+      },
+      {
+        "id": "t2",
+        "lane": "ns_sb_n",
+        "s": 40,
+        "speed_kmh": 25,
+        "profile": "veh_bus"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "clear",
+    "visibility": 1.0,
+    "friction": 1.0,
+    "ambient_lux": 10000
+  },
+  "initial_conditions": {
+    "ego_lane": "ew_eb_w",
+    "ego_s": 5.0,
+    "ego_speed_kmh": 0
+  },
+  "random_seed": 1004,
+  "time_limit": 60,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 2,
+    "min_route_completion_pct": 95,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 0,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 40
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [],
+  "tags": [
+    "traffic-light",
+    "rule-compliance"
+  ]
+}

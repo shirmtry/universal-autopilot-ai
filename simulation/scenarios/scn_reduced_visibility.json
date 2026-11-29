@@ -1,0 +1,67 @@
+{
+  "scenario_id": "scn_reduced_visibility",
+  "scenario_name": "Reduced visibility",
+  "description": "Dusk conditions with a 45 percent visibility factor.",
+  "difficulty": "medium",
+  "environment": "rural",
+  "map_id": "curved_road",
+  "vehicle_profile": "veh_compact",
+  "traffic_configuration": {
+    "density": "low",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "cr_wb",
+        "s": 50,
+        "speed_kmh": 30,
+        "profile": "veh_pickup"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "reduced_visibility",
+    "visibility": 0.45,
+    "friction": 1.0,
+    "ambient_lux": 400
+  },
+  "initial_conditions": {
+    "ego_lane": "cr_eb",
+    "ego_s": 3.0,
+    "ego_speed_kmh": 30
+  },
+  "random_seed": 1014,
+  "time_limit": 60,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 2,
+    "min_route_completion_pct": 85,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 0,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 40
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [],
+  "tags": [
+    "weather",
+    "visibility"
+  ]
+}

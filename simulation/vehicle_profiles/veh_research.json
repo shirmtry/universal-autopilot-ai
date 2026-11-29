@@ -1,0 +1,48 @@
+{
+  "id": "veh_research",
+  "name": "Autonomous Research Vehicle",
+  "category": "autonomous_research_vehicle",
+  "description": "Instrumented simulation-only research platform with a full sensor suite.",
+  "dimensions": {
+    "length": 4.9,
+    "width": 1.95,
+    "height": 1.62
+  },
+  "mass_kg": 1750,
+  "wheelbase_m": 2.95,
+  "max_speed_kmh": 200,
+  "steering": {
+    "max_angle_deg": 36,
+    "max_rate_deg_s": 100
+  },
+  "braking": {
+    "max_decel_mps2": 9.2,
+    "emergency_decel_mps2": 10.2
+  },
+  "acceleration": {
+    "max_accel_mps2": 3.6
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 8.2,
+    "drag_coefficient": 0.27,
+    "rolling_resistance": 0.012,
+    "steer_gain": 1.05
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 120,
+      "fov_deg": 120
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 100
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 180
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

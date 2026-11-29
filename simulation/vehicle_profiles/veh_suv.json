@@ -1,0 +1,48 @@
+{
+  "id": "veh_suv",
+  "name": "Family SUV",
+  "category": "suv",
+  "description": "Heavier, taller vehicle with a longer stopping distance.",
+  "dimensions": {
+    "length": 4.85,
+    "width": 1.95,
+    "height": 1.78
+  },
+  "mass_kg": 1950,
+  "wheelbase_m": 2.85,
+  "max_speed_kmh": 190,
+  "steering": {
+    "max_angle_deg": 32,
+    "max_rate_deg_s": 80
+  },
+  "braking": {
+    "max_decel_mps2": 7.6,
+    "emergency_decel_mps2": 8.4
+  },
+  "acceleration": {
+    "max_accel_mps2": 2.8
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 6.6,
+    "drag_coefficient": 0.35,
+    "rolling_resistance": 0.014,
+    "steer_gain": 0.95
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 95,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 130
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

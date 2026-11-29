@@ -1,0 +1,386 @@
+# Universal Autopilot AI
+
+**Simulation-first autonomous-driving research platform.**
+
+Universal Autopilot AI runs a deterministic, pure-Python 2D driving simulator behind a
+FastAPI service and a React operations dashboard. It exists to study perception,
+prediction, planning, control, safety monitoring and evaluation in a controlled virtual
+world — with every result explicitly labelled as simulation evidence.
+
+> [!CAUTION]
+> **Simulation-only safety boundary.** This project cannot connect to, command or validate
+> real vehicles. It never writes to CAN, OBD-II, ECUs or automotive control networks, and it
+> contains no real-road deployment path. Simulator metrics are not proof of real-world
+> safety, and the platform is not compatible with any specific real vehicle.
+
+- Git author / maintainer: **HUYTKING**
+- Repository: `universal-autopilot-ai`
+- License: MIT (see [LICENSE](LICENSE))
+- Default branch: `main`
+
+---
+
+## Contents
+
+1. [What works](#what-works)
+2. [Quick start](#quick-start)
+3. [Architecture](#architecture)
+4. [Simulation module](#simulation-module)
+5. [AI pipeline](#ai-pipeline)
+6. [Safety monitor](#safety-monitor)
+7. [Scenario library](#scenario-library)
+8. [Vehicle profiles](#vehicle-profiles)
+9. [Evaluation and evidence](#evaluation-and-evidence)
+10. [REST and WebSocket API](#rest-and-websocket-api)
+11. [Dashboard](#dashboard)
+12. [Testing](#testing)
+13. [Configuration](#configuration)
+14. [Repository layout](#repository-layout)
+15. [Safety statement](#safety-statement)
+
+---
+
+## What works
+
+- Deterministic local simulator: roads, lanes, intersections, roundabout, traffic,
+  pedestrians, obstacles, traffic lights, weather and sensor degradation.
+- 10 virtual vehicle profiles with a dashboard editor and validated specifications.
+- 20 required scenarios across easy / medium / hard difficulty.
+- Perception (ground-truth and explicitly labelled demo mode), multi-object tracking,
+  trajectory prediction with uncertainty, rule-based planning, PID + pure-pursuit control.
+- An **independent** safety monitor that consumes raw simulator state, not planner
+  self-reports, and can force an emergency simulation stop.
+- Headless and live runs, batch runs, fixed-seed reproducibility checks, SHA-256
+  telemetry hashing.
+- Evidence package per run: `evidence.json`, `metrics.csv`, `events.csv`.
+- FastAPI REST API, WebSocket telemetry, SQLite persistence with repeatable schema init.
+- React 18 + TypeScript dashboard with eight routes and English/Vietnamese UI.
+- 54 automated backend tests (unit, safety, API, determinism, end-to-end workflows).
+- CI workflows for backend tests, frontend lint/typecheck/build and library validation.
+
+CARLA and SUMO are **optional adapters that only detect availability**. They are never
+started by this project and their absence does not affect any feature.
+
+## Quick start
+
+### Prerequisites
+
+| Tool | Version used |
+| --- | --- |
+| Python | 3.12 (3.11+ supported) |
+| Node.js | 18+ (20+ recommended) |
+| Git | any recent version |
+| CARLA / SUMO / ROS 2 / GPU | **not required** |
+
+### Windows (PowerShell)
+
+```powershell
+./scripts/setup.ps1
+./scripts/dev.ps1
+```
+
+### Windows (Git Bash) or Linux/macOS
+
+```bash
+./scripts/setup.sh
+./scripts/dev.sh
+```
+
+`setup` creates `backend/.venv`, installs backend dependencies and installs frontend
+packages. `dev` starts the API on <http://127.0.0.1:8000> and the dashboard on
+<http://127.0.0.1:5173>. Press `Ctrl+C` to stop both.
+
+### Manual start
+
+```bash
+python -m venv backend/.venv
+backend/.venv/Scripts/python -m pip install -r backend/requirements.txt   # Windows
+# source backend/.venv/bin/activate && pip install -r backend/requirements.txt  # Linux/macOS
+
+backend/.venv/Scripts/python -m uvicorn backend.app.main:app --host 127.0.0.1 --port 8000 --reload
+```
+
+```bash
+cd frontend
+npm install
+npm run dev
+```
+
+Useful URLs:
+
+| URL | Purpose |
+| --- | --- |
+| <http://127.0.0.1:5173/dashboard> | Operations dashboard |
+| <http://127.0.0.1:8000/docs> | OpenAPI / Swagger UI |
+| <http://127.0.0.1:8000/api/health> | Health and readiness |
+| `ws://127.0.0.1:8000/ws/telemetry` | Live telemetry stream |
+
+After a frontend production build (`npm run build`), the backend also serves the SPA at
+<http://127.0.0.1:8000/dashboard>.
+
+## Architecture
+
+```text
+┌──────────────────────────── React dashboard (Vite, TS) ────────────────────────────┐
+│ /dashboard  /simulator  /vehicles  /ai-lab  /scenarios  /analytics  /test-reports  │
+│        REST (/api/*)                       WebSocket (/ws/telemetry)               │
+└───────────────────────────────────┬────────────────────────────────────────────────┘
+                                    │
+┌───────────────────────────────────▼────────────────────────────────────────────────┐
+│ FastAPI application (backend/app)                                                 │
+│  api/        health · system · simulation · vehicles · scenarios · runs · models   │
+│  services/   SimulationService · run_service · evidence · system_service           │
+│  storage/    SQLite Database + repositories (WAL, idempotent schema, seeded)       │
+└───────┬───────────────────────────────────────────────┬────────────────────────────┘
+        │                                               │
+┌───────▼─────────────────────────────┐   ┌─────────────▼──────────────────────────────┐
+│ AI closed loop (backend/app)        │   │ Independent safety monitor                 │
+│ perception → environment →          │   │ collision · imminent collision · lane      │
+│ prediction → planning → control     │   │ boundary · road departure · spacing ·      │
+│                                     │   │ signals · invalid state · sensor failure · │
+│                                     │   │ missing telemetry · timeout · emergency    │
+└───────┬─────────────────────────────┘   └─────────────┬──────────────────────────────┘
+        │                                               │
+┌───────▼───────────────────────────────────────────────▼────────────────────────────┐
+│ Deterministic local simulator (simulation/local_simulator)                         │
+│ maps · lanes · traffic lights · actors · kinematics · weather · collisions         │
+└────────────────────────────────────────────────────────────────────────────────────┘
+```
+
+Every tick is deterministic for a given scenario, seed and overrides. The runtime hashes a
+canonical telemetry series (tick, sim time, ego pose, actor poses, safety rules, collision
+identifiers) with SHA-256, which the reproducibility endpoint recomputes and compares.
+
+## Simulation module
+
+- `simulation/local_simulator/geometry.py` — polylines, arc length, OBB/SAT collision.
+- `simulation/local_simulator/maps.py` — lane graph, successors, traffic-light phases,
+  route building, geometry exports.
+- `simulation/local_simulator/world.py` — actors, scripted events, weather, sensor health.
+- `simulation/local_simulator/engine.py` — world stepping, collision and lane checks.
+- `simulation/local_simulator/dynamics.py` — kinematic bicycle model with friction,
+  steering-rate limits and emergency deceleration.
+- `simulation/local_simulator/profiles.py` — 10 virtual vehicle specifications and validation.
+- `simulation/local_simulator/scenarios.py` — scenario loading, validation and summaries.
+- `simulation/carla_adapter`, `simulation/sumo_adapter` — **detection only**, optional.
+
+Maps: `straight_road`, `curved_road`, `highway`, `four_way`, `four_way_lights`, `merge`,
+`roundabout`.
+
+## AI pipeline
+
+| Stage | Implementation | Honest claim |
+| --- | --- | --- |
+| Perception | Simulated sensor model reading ground-truth poses with range/visibility/failure gating | **No CV accuracy is claimed**; `ground_truth` is passthrough and `demo_perception` injects labelled synthetic noise |
+| Tracking | Greedy nearest-neighbour association, age/confidence decay | Simulation-validated heuristic |
+| Prediction | Constant-velocity extrapolation, 2 s horizon, uncertainty growth, route-corridor conflicts | Heuristic baseline, not a trained model |
+| Planning | Deterministic lane-graph planner: obstacle follow/stop, signals, curvature and weather caps | Simulation-validated rules |
+| Control | Longitudinal PID + lateral pure pursuit, profile-limited | Simulation-validated controller |
+| Evaluation | Independent evaluator with metric definitions, checks and evidence files | Metrics are synthetic-simulation results only |
+
+The optional `ai/` directory documents extension points and a model registry; it does not
+ship trained weights or unlicensed datasets.
+
+## Safety monitor
+
+`backend/app/safety/monitor.py` is intentionally separate from the AI stack. It receives:
+
+- raw ego pose and speed,
+- actor poses and lane geometry,
+- the simulator's own collision and lane-overrun results,
+- signal phases and sensor health,
+- the telemetry gap.
+
+It emits, with per-rule cooldowns, the rules `collision`, `imminent_collision`,
+`lane_boundary_violation`, `road_departure`, `unsafe_spacing`, `signal_crossed`,
+`red_light_violation`, `yellow_light_crossing`, `invalid_simulation_state`,
+`sensor_failure`, `missing_telemetry`, `simulation_timeout` and `emergency_stop`.
+Critical rules latch and cause a simulation-only emergency stop. The monitor never trusts
+planner or perception self-reported safety.
+
+## Scenario library
+
+Twenty scenarios ship in `simulation/scenarios/`:
+
+| Difficulty | Scenarios |
+| --- | --- |
+| Easy | `scn_urban_straight`, `scn_curved_road`, `scn_highway` |
+| Medium | `scn_four_way`, `scn_signalised_intersection`, `scn_roundabout`, `scn_lane_merge`, `scn_lead_braking`, `scn_rain`, `scn_reduced_visibility`, `scn_static_obstacle` |
+| Hard | `scn_dense_traffic`, `scn_emergency_stop`, `scn_fog`, `scn_night`, `scn_pedestrian_crossing`, `scn_road_boundary`, `scn_sensor_dropout`, `scn_missing_sensor`, `scn_unexpected_obstacle` |
+
+Each specification includes id, name, description, difficulty, environment, map, vehicle
+profile, traffic and weather configuration, initial conditions, seed, time limit, expected
+safety properties, evaluation configuration, sensor configuration, scripted events and tags.
+Custom scenarios can be created through `POST /api/scenarios` and in the dashboard.
+
+## Vehicle profiles
+
+Ten **virtual** profiles: compact car, sedan, SUV, pickup truck, sports car, electric car,
+bus, truck, delivery vehicle and autonomous research vehicle. Each includes dimensions,
+mass, wheelbase, speed, steering, braking, acceleration, lateral dynamics and simulated
+sensors. Profiles are not tied to any real make or model, and the dashboard labels them as
+simulated.
+
+## Evaluation and evidence
+
+Every run produces an evidence package outside source control:
+
+```text
+reports/<run_id>/
+├── evidence.json   # metadata, scenario, profile, model, config, seed, timeline,
+│                   # metrics + definitions, checks, warnings, outcome, reproducibility
+├── metrics.csv     # name, value, unit, formula, period, source, validity
+└── events.csv      # merged simulation and safety timeline
+```
+
+Metric definitions live in `backend/app/evaluation/metrics.py` and include formula, unit,
+period, data source and validity limits. Examples: `route_completion_pct`,
+`collision_count`, `lane_violation_count`, `red_light_violation_count`,
+`emergency_stop_events`, `unsafe_spacing_events`, `minimum_spacing_m`,
+`average_speed_kmh`, `inference_latency_ms`, `sensor_availability_pct`,
+`simulation_duration_s` and `reproducibility_verified`.
+
+`POST /api/runs/{run_id}/verify-reproducibility` reruns the stored scenario configuration
+and compares telemetry hashes. A mismatch is reported honestly, never hidden.
+
+## REST and WebSocket API
+
+All routes are under `/api` (the WebSocket is `/ws/telemetry`). Typed Pydantic schemas
+validate requests and responses. Errors use a stable envelope:
+
+```json
+{ "error": { "code": "not_found", "message": "...", "details": {} } }
+```
+
+| Method | Path | Purpose |
+| --- | --- | --- |
+| GET | `/api/health` | Liveness, database, active session, safety boundary |
+| GET | `/api/system/status` | Runtime, resources, counts and simulator inventory |
+| GET | `/api/simulators` | Local, CARLA, SUMO, ROS 2 availability (detection only) |
+| GET | `/api/maps` | Map library |
+| GET | `/api/simulator/world` | Map geometry for the viewport |
+| GET | `/api/simulator/status` | Active session plus latest frame |
+| POST | `/api/simulator/start` | Start a live session (requires scenario + registered model) |
+| POST | `/api/simulator/pause` | Pause the active session |
+| POST | `/api/simulator/resume` | Resume the active session |
+| POST | `/api/simulator/stop` | Stop and persist the run |
+| POST | `/api/simulator/reset` | Stop and restart with the same configuration |
+| GET/POST | `/api/vehicles` | List or create virtual profiles |
+| GET/PUT/DELETE | `/api/vehicles/{profile_id}` | Read, update or delete a custom profile |
+| GET/POST | `/api/scenarios` | List or create scenarios |
+| GET | `/api/scenarios/{scenario_id}` | Full scenario specification |
+| POST | `/api/scenarios/{scenario_id}/run` | Headless run with evidence |
+| POST | `/api/scenarios/batch-run` | Batch runs with fixed seeds |
+| GET | `/api/runs` | Run history |
+| GET | `/api/runs/{run_id}` | Run detail |
+| GET | `/api/runs/{run_id}/metrics` | Metrics, definitions and checks |
+| GET | `/api/runs/{run_id}/events` | Simulation and safety event timeline |
+| POST | `/api/runs/{run_id}/verify-reproducibility` | Same-seed hash comparison |
+| GET | `/api/runs/{run_id}/export` | JSON evidence or CSV metrics/events |
+| GET | `/api/reports` | Evidence package listing |
+| GET | `/api/metrics/definitions` | Metric catalogue |
+| GET | `/api/models` | AI model registry |
+| GET/PUT | `/api/settings` | Application settings |
+
+Live control calls require the `session_id` of the currently active simulation session;
+unknown sessions are rejected with `404`. Frames broadcast over the WebSocket include ego
+state, actors, signals, perception, prediction, planning, control, safety, environment,
+weather and latency data.
+
+## Dashboard
+
+Routes: `/dashboard`, `/simulator`, `/vehicles`, `/ai-lab`, `/scenarios`, `/analytics`,
+`/test-reports`, `/settings`.
+
+- Dark professional lab theme with cyan/blue accents, responsive down to mobile.
+- All data comes from the API; there are no mock metrics in the UI.
+- English and Vietnamese labels (persisted in `localStorage`).
+- Canvas viewport renders map geometry, actors, signals, route, perception tracks,
+  prediction conflicts and the ego vehicle.
+- Scenario editor, batch runner, vehicle editor, evidence downloads and reproducibility
+  verification are available in the browser.
+
+## Testing
+
+```bash
+# Backend (unit, safety, API, determinism, workflows)
+backend/.venv/Scripts/python -m pytest backend/tests -q
+
+# Frontend typecheck + production build
+cd frontend && npm run build
+
+# Frontend lint
+cd frontend && npm run lint
+```
+
+Test modules cover geometry, dynamics, tracking, prediction, library validation, every
+safety rule (including fabricated fault snapshots), deterministic telemetry hashes, the
+HTTP contract, evidence generation, JSON/CSV exports, reproducibility and live session
+control. CI runs the same commands without CARLA, SUMO, ROS 2 or a GPU.
+
+## Configuration
+
+All backend variables are prefixed `UAA_`; see [`.env.example`](.env.example).
+
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `UAA_ENV` | `development` | Environment label |
+| `UAA_HOST` / `UAA_PORT` | `127.0.0.1` / `8000` | Bind address |
+| `UAA_DB_PATH` | `backend/data/autopilot.db` | SQLite file |
+| `UAA_REPORTS_DIR` | `reports` | Evidence output directory |
+| `UAA_LOG_LEVEL` | `INFO` | Structured log level |
+| `UAA_DEFAULT_SIMULATOR` | `local` | Default simulator id |
+| `UAA_DEFAULT_LANGUAGE` | `en` | Dashboard default language |
+| `UAA_WS_MAX_QUEUE` | `120` | WebSocket backlog per client |
+| `UAA_ENABLE_CARLA_PROBE` | `true` | Allow optional CARLA detection probe |
+| `UAA_CORS_ORIGINS` | localhost:3000/5173 | Allowed browser origins |
+
+Frontend: `VITE_API_BASE` overrides the API base URL; when unset, Vite proxies `/api` and
+`/ws` to `127.0.0.1:8000`.
+
+## Repository layout
+
+```text
+universal-autopilot-ai/
+├── backend/
+│   ├── app/
+│   │   ├── api/            REST + WebSocket routers
+│   │   ├── control/        PID + pure pursuit
+│   │   ├── core/           config, errors, ids, logging, ws fan-out
+│   │   ├── evaluation/     evaluator + metric definitions
+│   │   ├── models/         AI model registry loader
+│   │   ├── perception/     sensor model, environment snapshot, tracker, CV interface
+│   │   ├── planning/       rule-based lane planner
+│   │   ├── prediction/     constant-velocity predictor
+│   │   ├── safety/         independent safety monitor
+│   │   ├── schemas/        Pydantic request/response models
+│   │   ├── services/       simulation, runs, evidence, system status
+│   │   ├── simulator/      closed-loop runtime
+│   │   └── storage/        SQLite database and repositories
+│   ├── tests/              pytest suite
+│   └── requirements*.txt
+├── frontend/               React + TypeScript + Vite dashboard
+├── simulation/             local simulator, maps, scenarios, profiles, adapters
+├── ai/                     extension points and model registry (no weights)
+├── datasets/               synthetic-only metadata policy
+├── reports/                generated evidence (git-ignored)
+├── scripts/                setup / dev / test helpers (.sh and .ps1)
+├── docs/                   architecture, simulation, AI, API, testing, safety, GitHub
+├── .github/workflows/      CI and code-quality pipelines
+├── .env.example
+└── LICENSE
+```
+
+## Safety statement
+
+Universal Autopilot AI is a **simulation-only** research platform.
+
+- It does not connect to or control real vehicle actuators.
+- It does not send steering, throttle, braking or gear commands to real vehicles.
+- It does not write to CAN, OBD-II, vehicle ECUs or automotive control networks.
+- It does not connect ROS 2 control topics to real vehicle hardware.
+- It provides no automatic real-road deployment functionality.
+- It does not present simulator performance as proof of real-world safety.
+- It does not claim compatibility with every (or any) real vehicle.
+
+See [docs/SAFETY.md](docs/SAFETY.md) for the full boundary and monitoring design.

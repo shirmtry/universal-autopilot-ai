@@ -1,0 +1,88 @@
+{
+  "scenario_id": "scn_highway",
+  "scenario_name": "Highway cruise",
+  "description": "Three-lane 110 km/h highway with slower lead vehicles.",
+  "difficulty": "easy",
+  "environment": "highway",
+  "map_id": "highway",
+  "vehicle_profile": "veh_ev",
+  "traffic_configuration": {
+    "density": "low",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "hw_2",
+        "s": 120,
+        "speed_kmh": 80,
+        "profile": "veh_suv"
+      },
+      {
+        "id": "t2",
+        "lane": "hw_2",
+        "s": 220,
+        "speed_kmh": 75,
+        "profile": "veh_truck"
+      },
+      {
+        "id": "t3",
+        "lane": "hw_1",
+        "s": 80,
+        "speed_kmh": 105,
+        "profile": "veh_sports"
+      },
+      {
+        "id": "t4",
+        "lane": "ow_1",
+        "s": 180,
+        "speed_kmh": 100,
+        "profile": "veh_sedan"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "clear",
+    "visibility": 1.0,
+    "friction": 1.0,
+    "ambient_lux": 10000
+  },
+  "initial_conditions": {
+    "ego_lane": "hw_2",
+    "ego_s": 10.0,
+    "ego_speed_kmh": 90
+  },
+  "random_seed": 1009,
+  "time_limit": 45,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 2,
+    "min_route_completion_pct": 90,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 0,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 40
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [],
+  "tags": [
+    "highway",
+    "speed"
+  ]
+}

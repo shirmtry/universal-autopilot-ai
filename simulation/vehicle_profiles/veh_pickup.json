@@ -1,0 +1,48 @@
+{
+  "id": "veh_pickup",
+  "name": "Pickup Truck",
+  "category": "pickup_truck",
+  "description": "Long wheelbase pickup with modest grip when unladen.",
+  "dimensions": {
+    "length": 5.4,
+    "width": 2.0,
+    "height": 1.85
+  },
+  "mass_kg": 2200,
+  "wheelbase_m": 3.3,
+  "max_speed_kmh": 175,
+  "steering": {
+    "max_angle_deg": 30,
+    "max_rate_deg_s": 70
+  },
+  "braking": {
+    "max_decel_mps2": 7.2,
+    "emergency_decel_mps2": 8.0
+  },
+  "acceleration": {
+    "max_accel_mps2": 2.5
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 5.9,
+    "drag_coefficient": 0.42,
+    "rolling_resistance": 0.016,
+    "steer_gain": 0.9
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 80,
+      "fov_deg": 95
+    },
+    "lidar": {
+      "enabled": false,
+      "range_m": 0
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 120
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

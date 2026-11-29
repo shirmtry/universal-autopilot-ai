@@ -1,0 +1,48 @@
+{
+  "id": "veh_bus",
+  "name": "City Bus",
+  "category": "bus",
+  "description": "Long, heavy transit bus with a wide swept path through corners.",
+  "dimensions": {
+    "length": 12.0,
+    "width": 2.55,
+    "height": 3.2
+  },
+  "mass_kg": 13000,
+  "wheelbase_m": 5.9,
+  "max_speed_kmh": 100,
+  "steering": {
+    "max_angle_deg": 26,
+    "max_rate_deg_s": 45
+  },
+  "braking": {
+    "max_decel_mps2": 5.2,
+    "emergency_decel_mps2": 6.0
+  },
+  "acceleration": {
+    "max_accel_mps2": 1.4
+  },
+  "dynamics": {
+    "max_lateral_accel_mps2": 3.8,
+    "drag_coefficient": 0.6,
+    "rolling_resistance": 0.02,
+    "steer_gain": 0.75
+  },
+  "sensors": {
+    "camera": {
+      "enabled": true,
+      "range_m": 85,
+      "fov_deg": 120
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 50
+    },
+    "radar": {
+      "enabled": true,
+      "range_m": 100
+    }
+  },
+  "simulated": true,
+  "safety_boundary": "Simulated vehicle profile. It has no connection to real vehicle actuators, CAN bus, OBD-II or ECU interfaces."
+}

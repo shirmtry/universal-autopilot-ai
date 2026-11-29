@@ -1,0 +1,96 @@
+{
+  "id": "straight_road",
+  "name": "Straight urban road",
+  "description": "Two-way straight urban road with a marked pedestrian crossing.",
+  "bounds": {
+    "min_x": -30,
+    "min_y": -30,
+    "max_x": 235,
+    "max_y": 30
+  },
+  "lanes": [
+    {
+      "id": "sr_eb",
+      "points": [
+        [
+          -20,
+          -3.5
+        ],
+        [
+          220,
+          -3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [],
+      "successors": []
+    },
+    {
+      "id": "sr_wb",
+      "points": [
+        [
+          220,
+          3.5
+        ],
+        [
+          -20,
+          3.5
+        ]
+      ],
+      "width": 3.5,
+      "speed_limit": 50,
+      "predecessors": [],
+      "successors": []
+    }
+  ],
+  "intersections": [],
+  "traffic_lights": [],
+  "crosswalks": [
+    {
+      "id": "cw_straight",
+      "center": [
+        120,
+        0
+      ],
+      "size": [
+        4.5,
+        9.0
+      ],
+      "heading": 0,
+      "lanes": [
+        "sr_eb",
+        "sr_wb"
+      ]
+    }
+  ],
+  "signs": [
+    {
+      "id": "sign_50_a",
+      "type": "speed_limit",
+      "value": 50,
+      "position": [
+        25,
+        6.5
+      ],
+      "heading": 0
+    },
+    {
+      "id": "sign_crossing",
+      "type": "pedestrian_crossing",
+      "value": null,
+      "position": [
+        110,
+        6.5
+      ],
+      "heading": 0
+    }
+  ],
+  "spawn": {
+    "ego_lane": "sr_eb",
+    "ego_s": 5.0
+  },
+  "default_route": [
+    "sr_eb"
+  ]
+}

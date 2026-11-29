@@ -1,0 +1,68 @@
+{
+  "scenario_id": "scn_fog",
+  "scenario_name": "Fog simulation",
+  "description": "Dense fog reduces detection range to about 30 percent.",
+  "difficulty": "hard",
+  "environment": "rural",
+  "map_id": "curved_road",
+  "vehicle_profile": "veh_suv",
+  "traffic_configuration": {
+    "density": "low",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "cr_eb",
+        "s": 55,
+        "speed_kmh": 20,
+        "profile": "veh_compact"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "fog",
+    "visibility": 0.3,
+    "friction": 0.9,
+    "ambient_lux": 800
+  },
+  "initial_conditions": {
+    "ego_lane": "cr_eb",
+    "ego_s": 3.0,
+    "ego_speed_kmh": 30
+  },
+  "random_seed": 1013,
+  "time_limit": 60,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 3,
+    "min_route_completion_pct": 80,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 0,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 40
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [],
+  "tags": [
+    "weather",
+    "fog",
+    "visibility"
+  ]
+}
