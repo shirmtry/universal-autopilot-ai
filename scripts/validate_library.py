@@ -3,6 +3,9 @@
 from __future__ import annotations
 
 import sys
+from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 from simulation.local_simulator.maps import list_maps, load_map, validate_lane_graph
 from simulation.local_simulator.profiles import list_profiles, validate_profile
