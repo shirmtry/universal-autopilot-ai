@@ -22,6 +22,8 @@ from backend.app.core.config import Settings  # noqa: E402
 from backend.app.services.evidence_integrity import MANIFEST_NAME, verify_evidence  # noqa: E402
 from backend.app.v3.evidence import SCHEMA as V3_SCHEMA  # noqa: E402
 from backend.app.v3.evidence import verify_v3_evidence  # noqa: E402
+from simulation.carla.evidence import SCHEMA as V3_1_SCHEMA  # noqa: E402
+from simulation.carla.evidence import verify_v3_1_evidence  # noqa: E402
 
 
 def _verify_package(run_dir: Path) -> dict:
@@ -31,6 +33,8 @@ def _verify_package(run_dir: Path) -> dict:
         schema = None
     if schema == V3_SCHEMA:
         return verify_v3_evidence(run_dir)
+    if schema == V3_1_SCHEMA:
+        return verify_v3_1_evidence(run_dir)
     return verify_evidence(run_dir)
 
 

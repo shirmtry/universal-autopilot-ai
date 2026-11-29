@@ -329,7 +329,10 @@ class CarlaV3Adapter:
         if not self.state.synchronous_mode:
             self.state.last_warning = "tick() called in asynchronous mode; no-op."
             return None
-        frame = self._safe_call(self.world, "tick", wait_s)
+        if wait_s is None:
+            frame = self._safe_call(self.world, "tick")
+        else:
+            frame = self._safe_call(self.world, "tick", wait_s)
         if frame is not None:
             self.state.last_tick = int(getattr(frame, "frame", self.state.last_tick + 1))
         return self.state.last_tick

@@ -24,20 +24,21 @@ world — with every result explicitly labelled as simulation evidence.
 
 1. [What works](#what-works)
 2. [V3: 3D simulation, sensors and fusion](#v3-3d-simulation-sensors-and-fusion)
-3. [Quick start](#quick-start)
-4. [Architecture](#architecture)
-5. [Simulation module](#simulation-module)
-6. [AI pipeline](#ai-pipeline)
-7. [Safety monitor](#safety-monitor)
-8. [Scenario library](#scenario-library)
-9. [Vehicle profiles](#vehicle-profiles)
-10. [Evaluation and evidence](#evaluation-and-evidence)
-11. [REST and WebSocket API](#rest-and-websocket-api)
-12. [Dashboard](#dashboard)
-13. [Testing](#testing)
-14. [Configuration](#configuration)
-15. [Repository layout](#repository-layout)
-16. [Safety statement](#safety-statement)
+3. [V3.1: CARLA live validation](#v31-carla-live-validation)
+4. [Quick start](#quick-start)
+5. [Architecture](#architecture)
+6. [Simulation module](#simulation-module)
+7. [AI pipeline](#ai-pipeline)
+8. [Safety monitor](#safety-monitor)
+9. [Scenario library](#scenario-library)
+10. [Vehicle profiles](#vehicle-profiles)
+11. [Evaluation and evidence](#evaluation-and-evidence)
+12. [REST and WebSocket API](#rest-and-websocket-api)
+13. [Dashboard](#dashboard)
+14. [Testing](#testing)
+15. [Configuration](#configuration)
+16. [Repository layout](#repository-layout)
+17. [Safety statement](#safety-statement)
 
 ---
 
@@ -61,18 +62,27 @@ world — with every result explicitly labelled as simulation evidence.
   failure taxonomy and baseline comparison; see [docs/BENCHMARKING.md](docs/BENCHMARKING.md).
 - FastAPI REST API, WebSocket telemetry, SQLite WAL persistence with Alembic migrations
   and an optional PostgreSQL backend; see [docs/DATABASE.md](docs/DATABASE.md).
-- React 18 + TypeScript dashboard with fourteen routes (nine V2 plus five V3) and
-  English/Vietnamese UI.
-- 190 automated backend tests (plus opt-in CARLA, SUMO and PostgreSQL integration tests),
-  33 Vitest/RTL unit tests and 21 Playwright browser scenarios.
+- V3.1 CARLA 1.0 live-validation stack: version-aware server/connection lifecycle, a
+  virtual ego vehicle (`role_name=hero`), RGB camera (`sensor.camera.rgb`) and LiDAR
+  (`sensor.lidar.ray_cast`) ingestion, frame-ID synchronization, session-scoped control,
+  an independent safety bridge, versioned scenarios, signed evidence and seven dashboard
+  pages. Live execution is **BLOCKED on this host (LEVEL C)**; see
+  [docs/V3_1_CARLA_LIVE.md](docs/V3_1_CARLA_LIVE.md).
+- React 18 + TypeScript dashboard with twenty-one routes (nine V2, five V3 and seven
+  V3.1) and English/Vietnamese UI.
+- 221 automated backend tests (plus opt-in CARLA, SUMO and PostgreSQL integration tests),
+  38 Vitest/RTL unit tests and 28 Playwright browser scenarios.
 - CI workflows for backend tests, V3 simulation/evidence smoke tests, migrations, evidence
   integrity, frontend unit tests and browser E2E, Docker Compose config, and library
   validation.
 
-CARLA and SUMO are **optional adapters that only detect availability**. They are never
-started by this project and their absence does not affect any feature. On the current host
-the V3 hardware gate reports **live CARLA as `BLOCKED_BY_HARDWARE`** and SUMO as
-`NOT_INSTALLED`; see [docs/v3/environment_report.json](docs/v3/environment_report.json).
+CARLA and SUMO are **optional integrations**. The V3 adapters only detect availability;
+V3.1 additionally implements the full CARLA pipeline but never starts a server on its own.
+On the current host the V3 hardware gate reports **live CARLA as
+`BLOCKED_BY_HARDWARE`** and SUMO as `NOT_INSTALLED`; the V3.1 gate reports
+**`LEVEL_C_FIXTURE_DEV`** with live execution `BLOCKED`. See
+[docs/v3/environment_report.json](docs/v3/environment_report.json) and
+[docs/V3_1_CARLA_LIVE.md](docs/V3_1_CARLA_LIVE.md).
 
 ## V3: 3D simulation, sensors and fusion
 
@@ -94,6 +104,45 @@ a 3D dashboard, a `V3_EVIDENCE` package with tamper detection and a multi-seed
 
 Full documentation: [docs/v3/README.md](docs/v3/README.md) — architecture, sensors, CARLA,
 SUMO, benchmark, evidence, safety, dashboard and limitations.
+
+## V3.1: CARLA live validation
+
+V3.1 on branch `feature/v3.1-carla-live-validation` (stacked on PR #1) turns the V3
+detection-only CARLA adapter into a complete, simulation-scoped live-validation pipeline.
+It never fabricates sensor data: every live artifact carries `data_source: carla_live`,
+and when CARLA is absent the stack reports `BLOCKED`, never `PASS`.
+
+- **Hardware gate first.** `scripts/check_carla_environment.py` records CPU, RAM, GPU,
+  CARLA package/server, Docker and RPC-port state into
+  `reports/v3_1/environment-report.json` and decides `LEVEL_A_FULL_LIVE`,
+  `LEVEL_B_LIMITED_LIVE` or `LEVEL_C_FIXTURE_DEV`.
+- **Server and connection lifecycle.** `NOT_INSTALLED → … → RUNNING → STOPPED/ERROR`,
+  client/server version matching, an actual client–server handshake, map load and
+  `map_load_skipped` fallback for read-only servers. Unrelated processes are never
+  terminated.
+- **Virtual ego and sensors.** CARLA 1.0 blueprint discovery with `role_name=hero`,
+  RGB camera 640×360 FOV 90 (BGRA→RGB), LiDAR `sensor.lidar.ray_cast` (4D float32 XYZI)
+  exported as PLY/NPZ/JSON and labelled "CARLA SIMULATED LIDAR MEASUREMENT".
+- **Frame-ID synchronization.** Bounded per-sensor buffers, missing/late/duplicate/
+  out-of-order detection, no stale substitution, and a `synchronized_frame.json` record.
+- **Control and safety.** Session/actor-validated control adapter with command expiry,
+  profile limits, emergency stop, MODE A (CARLA Traffic Manager baseline) and MODE B
+  (project AI), plus an independent safety bridge with collision, lane-invasion, missing
+  sensor, timeout and emergency triggers.
+- **Scenarios and evidence.** `SCN_01_BASIC_SPAWN` … `SCN_10_CLEANUP` (version 1.0) and a
+  `V3_1_EVIDENCE` package with SHA-256 checksums under `reports/v3_1/runs/<run_id>/`.
+- **API and dashboard.** `/api/v3_1/carla/*`,
+  `/ws/v3_1/carla/{session,camera,lidar,telemetry}/{session_id}` and the routes
+  `/simulator/carla`, `/simulator/carla/vehicles`, `/simulator/carla/camera`,
+  `/simulator/carla/lidar`, `/simulator/carla/synchronization`,
+  `/simulator/carla/telemetry` and `/simulator/carla/validation`.
+- **Acceptance on this host.** LEVEL 1 (software integration) is complete and covered by
+  fixture/API tests. LEVEL 2 (live CARLA) and LEVEL 3 (closed-loop) are **BLOCKED**: no
+  compatible server, no NVIDIA GPU, and the gate denies live execution. No fixture result
+  is counted as a live result.
+
+Full documentation: [docs/V3_1_CARLA_LIVE.md](docs/V3_1_CARLA_LIVE.md) — setup on a
+LEVEL A/B host, API, WebSocket protocol, scenarios, evidence layout and limitations.
 
 ## Quick start
 
@@ -335,9 +384,12 @@ weather and latency data.
 ## Dashboard
 
 Routes: `/dashboard`, `/simulator`, `/vehicles`, `/ai-lab`, `/scenarios`, `/analytics`,
-`/benchmarks`, `/test-reports`, `/settings`, plus the V3 routes
+`/benchmarks`, `/test-reports`, `/settings`, the V3 routes
 `/simulator/3d`, `/simulator/lidar`, `/simulator/fusion`, `/simulator/camera` and
-`/system-health`.
+`/system-health`, and the V3.1 routes `/simulator/carla`,
+`/simulator/carla/vehicles`, `/simulator/carla/camera`, `/simulator/carla/lidar`,
+`/simulator/carla/synchronization`, `/simulator/carla/telemetry` and
+`/simulator/carla/validation`.
 
 - Dark professional lab theme with cyan/blue accents, responsive down to mobile.
 - All data comes from the API; there are no mock metrics in the UI.
@@ -346,6 +398,9 @@ Routes: `/dashboard`, `/simulator`, `/vehicles`, `/ai-lab`, `/scenarios`, `/anal
   prediction conflicts and the ego vehicle.
 - Scenario editor, batch runner, vehicle editor, evidence downloads and reproducibility
   verification are available in the browser.
+- The V3.1 pages label every value as `CARLA live`, `fixture` or `ground truth`; when the
+  hardware gate blocks live execution they show the recorded gate reason and an explicit
+  empty state instead of placeholder sensor images.
 
 ## Testing
 
@@ -367,6 +422,12 @@ backend/.venv/Scripts/python scripts/verify_evidence.py --self-test
 
 # V3 smoke: local LiDAR session -> evidence package -> tamper rejection
 backend/.venv/Scripts/python scripts/v3_smoke.py
+
+# V3.1 CARLA smoke: software checks always; live checks only on a gated live host
+backend/.venv/Scripts/python scripts/v3_1_carla_smoke.py
+
+# V3.1 live tests (skipped with "BLOCKED" unless UAA_CARLA_LIVE=1 and RPC is open)
+backend/.venv/Scripts/python -m pytest backend/tests/test_carla_live.py -q -m carla_live
 ```
 
 Test modules cover geometry, dynamics, tracking, prediction, library validation, every
@@ -374,16 +435,21 @@ safety rule (including fabricated fault snapshots), deterministic telemetry hash
 HTTP contract, evidence generation/verification, JSON/CSV exports, reproducibility,
 migrations (fresh, legacy V1/V2, downgrade, FK cascades, concurrency), optional adapter
 honesty, live session control, V3 sensor decoding/synchronization, LiDAR-only perception,
-fusion fixtures, safety rules, V3 evidence tamper detection and the V3 benchmark. The
-browser suite exercises all fourteen routes plus scenarios, simulator, benchmarks, V3
-live session rendering and evidence verification. CI runs the same commands without
-CARLA, SUMO, ROS 2 or a GPU; live adapter tests are skipped unless explicitly enabled and
-are never counted as passes. Details: [docs/TESTING.md](docs/TESTING.md) and
-[docs/v3/README.md](docs/v3/README.md).
+fusion fixtures, safety rules, V3 evidence tamper detection and the V3 benchmark. V3.1
+adds fixture coverage for the version gate, connection lifecycle, ego spawning, RGB/LiDAR
+decoding, frame synchronization, control expiry, the safety bridge, evidence tampering,
+all ten scenarios, the API contract and the dashboard. The browser suite exercises all
+twenty-one routes plus scenarios, simulator, benchmarks, V3 live session rendering and
+evidence verification. CI runs the same commands without CARLA, SUMO, ROS 2 or a GPU;
+live adapter tests are skipped unless explicitly enabled and are never counted as passes.
+Details: [docs/TESTING.md](docs/TESTING.md), [docs/v3/README.md](docs/v3/README.md) and
+[docs/V3_1_CARLA_LIVE.md](docs/V3_1_CARLA_LIVE.md).
 
 ## Configuration
 
-All backend variables are prefixed `UAA_`; see [`.env.example`](.env.example).
+The application configuration uses `UAA_*` variables; the V3.1 CARLA integration adds
+`CARLA_*` variables documented in `simulation/carla/config.example.yaml`. See
+[`.env.example`](.env.example).
 
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -398,6 +464,10 @@ All backend variables are prefixed `UAA_`; see [`.env.example`](.env.example).
 | `UAA_WS_MAX_QUEUE` | `120` | WebSocket backlog per client |
 | `UAA_ENABLE_CARLA_PROBE` | `true` | Allow optional CARLA detection probe |
 | `UAA_CORS_ORIGINS` | localhost:3000/5173 | Allowed browser origins |
+| `UAA_CARLA_LIVE` | unset | Explicit opt-in for live V3.1 CARLA operations; ignored when the hardware gate is closed |
+| `CARLA_HOST` / `CARLA_RPC_PORT` | `127.0.0.1` / `2000` | CARLA 1.0 RPC endpoint; private hosts only |
+| `CARLA_PROFILE` | `LOW` | `LOW` / `STANDARD` / `HIGH` resource profile |
+| `CARLA_APPROVED_HOSTS` | empty | Private hosts allowed beyond localhost |
 
 Frontend: `VITE_API_BASE` overrides the API base URL; when unset, Vite proxies `/api` and
 `/ws` to `127.0.0.1:8000`.
@@ -424,7 +494,8 @@ universal-autopilot-ai/
 │   │   ├── schemas/        Pydantic request/response models
 │   │   ├── services/       simulation, runs, benchmarks, evidence, system status
 │   │   ├── simulator/      closed-loop runtime
-│   │   └── storage/        SQLite/PostgreSQL layers, repositories, Alembic helpers
+│   │   ├── storage/        SQLite/PostgreSQL layers, repositories, Alembic helpers
+│   │   └── v3_1/           CARLA V3.1 REST router, WebSocket channels and schemas
 │   ├── migrations/         Alembic environment and revisions
 │   ├── tests/              pytest suite
 │   └── requirements*.txt
@@ -433,12 +504,17 @@ universal-autopilot-ai/
 │   ├── src/**/*.test.*     Vitest + React Testing Library unit tests
 │   └── playwright.config.ts
 ├── simulation/             local simulator, maps, scenarios, profiles, adapters
+│   ├── carla/              V3.1 CARLA 1.0 config, lifecycle, sensors, sync, control,
+│   │                       safety bridge, evidence and scenarios
+│   └── carla_env/          isolated CARLA client environment guide (no wheel committed)
 ├── ai/                     extension points and model registry (no weights)
 ├── datasets/               synthetic-only metadata policy
-├── reports/                generated evidence (git-ignored)
-├── scripts/                setup/dev/test helpers, library + evidence validators, profiler
+├── reports/                generated evidence (git-ignored; V3.1 final report excepted)
+├── scripts/                setup/dev/test helpers, library + evidence validators, profiler,
+│                           CARLA environment gate and V3.1 smoke check
 ├── docs/                   architecture, simulation, AI, API, testing, safety, database,
-│                           benchmarking, CARLA, SUMO, V2 audit and migration guides
+│                           benchmarking, CARLA/SUMO, V3, V3.1 audit and live-validation
+│                           guides, V2 audit and migration guides
 ├── Dockerfile              multi-stage image (dashboard build + FastAPI runtime)
 ├── docker-compose.yml      SQLite stack and optional PostgreSQL profile
 ├── .github/workflows/      CI, code-quality and optional external-simulator jobs

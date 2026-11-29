@@ -1,0 +1,23 @@
+# CARLA 1.0 client environment (simulation-only)
+#
+# The CARLA Python client must match the server release exactly. CARLA 1.0
+# (Unreal Engine 5.8) wheels are distributed with/alongside the official
+# release, not as a generic PyPI package, so this file intentionally does not
+# pin a public package version.
+#
+# Install inside a dedicated environment (never the backend venv):
+#
+#   python -m venv simulation/carla_env/.venv
+#   simulation/carla_env/.venv/Scripts/python.exe -m pip install -r simulation/carla/requirements.txt
+#
+# Then install the CARLA 1.0 wheel shipped with the downloaded release, e.g.:
+#
+#   simulation/carla_env/.venv/Scripts/python.exe -m pip install <path-to>/carla-1.0-cp312-win_amd64.whl
+#
+# V3.1 processing (PNG/PLY/NPZ writers, frame-ID synchronization, evidence
+# hashing) uses only the Python standard library. The only hard requirement is
+# the official client wheel that matches the connected server.
+#
+# Optional helpers (not required by the backend or its tests):
+# numpy>=1.26        # optional convenience for external analysis of .npz exports
+# open3d>=0.18       # optional PLY viewing
