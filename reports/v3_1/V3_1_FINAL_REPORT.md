@@ -31,6 +31,8 @@ Bằng chứng chính:
 - Backend: 221 passed, 5 skipped; Ruff check/format sạch.
 - Frontend: 38 Vitest passed; ESLint sạch; build production thành công.
 - Browser E2E: 28 Playwright passed (Edge/msedge), gồm 21 route + điều hướng sidebar.
+- Xuất bản: PR **#2** (`https://github.com/shirmtry/universal-autopilot-ai/pull/2`), base
+  `feature/v3-carla-integration`, `OPEN`, không merge; remote SHA khớp cục bộ.
 
 ---
 
@@ -41,7 +43,7 @@ Bằng chứng chính:
 | 1 | Project repository | **PASS** | `https://github.com/shirmtry/universal-autopilot-ai` (owner `shirmtry`). |
 | 2 | V3.1 branch | **PASS** | `feature/v3.1-carla-live-validation`, tạo từ `333c15999aaa7e7b057f2010c45dce91e7f19f82` (đầu `feature/v3-carla-integration`). |
 | 3 | Local commit | **PASS** | 9 commit tính năng + commit báo cáo này; danh sách đầy đủ ở mục 33. |
-| 4 | Remote commit | **BLOCKED** | Chưa push tại thời điểm tạo báo cáo; SHA remote được xác minh sau push và ghi lại ở mục 34. |
+| 4 | Remote commit | **PASS** | `e8e5709dd17faf4a2846d0fc166cd384fdbc032b` — local `HEAD` và `git ls-remote` khớp tuyệt đối sau push. Commit docs-only cập nhật trạng thái xuất bản nằm sau SHA này (mục 34). |
 | 5 | Hardware information | **PASS** | Windows 10.0.19045 x64; Intel Core i7-5600U 2C/4T; 7.9 GB RAM; Intel HD Graphics 5500 (~1 GB, driver 20.19.15.5063); không NVIDIA/CUDA; không Docker; Python 3.12.10; cổng 2000/2001/2002 đóng. |
 | 6 | CARLA server version | **BLOCKED** | Không có CARLA server (`not-installed`); không tải/không khởi động vì gate `allowed = false`. |
 | 7 | CARLA Python client version | **BLOCKED** | Không cài trong backend venv hay `simulation/carla_env/`; yêu cầu wheel 1.0 trên host LEVEL A/B (xem `simulation/carla_env/README.md`). |
@@ -71,7 +73,7 @@ Bằng chứng chính:
 | 31 | E2E test results | **PASS** | Playwright (msedge): **28 passed (1.6 m)**, gồm 21 route V2/V3/V3.1, điều hướng sidebar, scenario/benchmark, live simulator, V3 session và reports. |
 | 32 | Live CARLA test results | **SKIPPED / BLOCKED** | `backend/tests/test_carla_live.py`: 2 test bị skip với `BLOCKED: no live CARLA server (requires UAA_CARLA_LIVE=1 and open RPC port)`. Không dùng fixture thay thế. |
 | 33 | Git commit history | **PASS** | Xem mục 33 bên dưới (9 commit tính năng, author HUYTKING). |
-| 34 | GitHub publication status | **BLOCKED** | Push/PR được thực hiện sau khi tạo báo cáo (không force-push, không merge). Kết quả xác minh remote SHA và PR được cập nhật ở mục 34. |
+| 34 | GitHub publication status | **PASS** — `PUBLICATION_VERIFIED` | Branch đã push; PR **#2** mở, target `feature/v3-carla-integration`, trạng thái `OPEN`, `MERGEABLE`, **không merge**. URL: `https://github.com/shirmtry/universal-autopilot-ai/pull/2`. Head xác minh: `e8e5709dd17faf4a2846d0fc166cd384fdbc032b`. |
 | 35 | Remaining limitations | **PASS** (đã liệt kê) | Xem mục 35: không có CARLA live, không có AI planner trong vòng lặp live, dữ liệu điểm fixture nhỏ, dashboard không hiển thị pixel camera (chỉ metadata), chưa có benchmark hiệu năng live. |
 
 ---
@@ -184,17 +186,20 @@ Nền: `333c159 test(v3): wait for channel frames after the session bootstrap me
 
 ## 34. Trạng thái xuất bản GitHub
 
-Tại thời điểm soạn báo cáo: **chưa push**. Quy trình sẽ thực hiện tuần tự:
+**PUBLICATION_VERIFIED** (không force-push, không ghi đè `main`, không xóa commit, không merge PR).
 
-1. chạy lại toàn bộ kiểm thử (đã chạy: backend/frontend/E2E ở trên);
-2. push `feature/v3.1-carla-live-validation` bằng deploy key ghi tạm thời, xóa key sau khi dùng;
-3. xác minh remote SHA khớp commit cục bộ;
-4. mở PR xếp chồng target `feature/v3-carla-integration`, ghi rõ phụ thuộc PR #1;
-5. **không** force-push, **không** ghi đè `main`, **không** xóa commit, **không** merge PR.
+| Bước | Kết quả thực tế |
+| --- | --- |
+| Push nhánh | `feature/v3.1-carla-live-validation` → origin thành công (fast-forward, nhánh mới). |
+| Xác minh remote SHA | `git rev-parse HEAD` = `git ls-remote origin refs/heads/feature/v3.1-carla-live-validation` = `e8e5709dd17faf4a2846d0fc166cd384fdbc032b`. |
+| PR #1 | Vẫn `OPEN`, chưa merge; đã kiểm tra trước khi mở PR. |
+| PR V3.1 | **#2** — `https://github.com/shirmtry/universal-autopilot-ai/pull/2`, base `feature/v3-carla-integration`, head `feature/v3.1-carla-live-validation`, `OPEN`, `MERGEABLE`, không draft, **không tự merge**. |
+| Ghi chú xếp chồng | Nội dung PR ghi rõ phụ thuộc PR #1; chỉ retarget sang `main` sau khi PR #1 merge. |
 
-Kết quả SHA remote và URL PR được ghi bổ sung sau bước 3–4 (commit `docs(v3.1): record
-verified publication status`). Nếu xác thực không khả dụng, trạng thái sẽ là
-`PUBLICATION_BLOCKED` và báo cáo giữ nguyên các mục BLOCKED.
+Commit docs-only cuối cùng cập nhật đúng các giá trị trên (không đổi code) và được push ngay sau
+đó; SHA của commit đó là head remote mới nhất tại thời điểm bàn giao và không làm thay đổi kết
+quả kiểm thử. Mọi thao tác đều dùng credential sẵn có của tài khoản `shirmtry`; không tạo deploy
+key mới và không lưu token vào repository.
 
 ---
 
