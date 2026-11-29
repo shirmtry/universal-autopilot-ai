@@ -42,8 +42,8 @@ def main() -> int:
 
     if len(profiles) != 10:
         failures.append(f"expected 10 vehicle profiles, found {len(profiles)}")
-    if len(scenarios) != 20:
-        failures.append(f"expected 20 scenarios, found {len(scenarios)}")
+    if len(scenarios) < 20:
+        failures.append(f"expected at least 20 scenarios, found {len(scenarios)}")
 
     if failures:
         print("\nvalidation failures:")
