@@ -13,6 +13,13 @@ import { Simulator3DPage } from "./pages/Simulator3D";
 import { SimulatorCameraPage } from "./pages/SimulatorCamera";
 import { SimulatorLidarPage } from "./pages/SimulatorLidar";
 import { SimulatorFusionPage } from "./pages/SimulatorFusion";
+import { SimulatorCarlaPage } from "./pages/SimulatorCarla";
+import { SimulatorCarlaVehiclesPage } from "./pages/SimulatorCarlaVehicles";
+import { SimulatorCarlaCameraPage } from "./pages/SimulatorCarlaCamera";
+import { SimulatorCarlaLidarPage } from "./pages/SimulatorCarlaLidar";
+import { SimulatorCarlaSynchronizationPage } from "./pages/SimulatorCarlaSynchronization";
+import { SimulatorCarlaTelemetryPage } from "./pages/SimulatorCarlaTelemetry";
+import { SimulatorCarlaValidationPage } from "./pages/SimulatorCarlaValidation";
 import { SystemHealthPage } from "./pages/SystemHealth";
 import { Link } from "react-router-dom";
 
@@ -41,6 +48,13 @@ export function App() {
         <Route path="/simulator/camera" element={<SimulatorCameraPage />} />
         <Route path="/simulator/lidar" element={<SimulatorLidarPage />} />
         <Route path="/simulator/fusion" element={<SimulatorFusionPage />} />
+        <Route path="/simulator/carla" element={<SimulatorCarlaPage />} />
+        <Route path="/simulator/carla/vehicles" element={<SimulatorCarlaVehiclesPage />} />
+        <Route path="/simulator/carla/camera" element={<SimulatorCarlaCameraPage />} />
+        <Route path="/simulator/carla/lidar" element={<SimulatorCarlaLidarPage />} />
+        <Route path="/simulator/carla/synchronization" element={<SimulatorCarlaSynchronizationPage />} />
+        <Route path="/simulator/carla/telemetry" element={<SimulatorCarlaTelemetryPage />} />
+        <Route path="/simulator/carla/validation" element={<SimulatorCarlaValidationPage />} />
         <Route path="/system-health" element={<SystemHealthPage />} />
         <Route path="/vehicles" element={<VehiclesPage />} />
         <Route path="/ai-lab" element={<AiLabPage />} />

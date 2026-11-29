@@ -34,6 +34,24 @@ import type {
   V3Status,
   V3TelemetryFrame,
 } from "../types_v3";
+import type {
+  V31CameraFrame,
+  V31EvidencePack,
+  V31LidarFrame,
+  V31Maps,
+  V31RunRecord,
+  V31Scenario,
+  V31Sensors,
+  V31SessionStatus,
+  V31StartPayload,
+  V31Status,
+  V31Synchronization,
+  V31ValidationPayload,
+  V31ValidationReport,
+  V31ValidationRunResult,
+  V31Vehicles,
+  V31Versions,
+} from "../types_v3_1";
 
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
 
@@ -132,6 +150,12 @@ export type V3Channel = "simulation" | "sensors" | "telemetry";
 
 export function v3SocketUrl(channel: V3Channel, sessionId: string): string {
   return socketUrl(`/ws/v3/${channel}/${encodeURIComponent(sessionId)}`);
+}
+
+export type V31Channel = "session" | "camera" | "lidar" | "telemetry";
+
+export function v31SocketUrl(channel: V31Channel, sessionId: string): string {
+  return socketUrl(`/ws/v3_1/carla/${channel}/${encodeURIComponent(sessionId)}`);
 }
 
 export const api = {
@@ -258,6 +282,63 @@ export const api = {
     }>(`/v3/sessions/${encodeURIComponent(sessionId)}/evidence`),
   v3VerifyEvidence: (runId: string) =>
     request<V3EvidenceVerification>(`/v3/evidence/${encodeURIComponent(runId)}`),
+
+  // -------------------------------------------------------------- V3.1 CARLA
+  v31Status: () => request<V31Status>("/v3_1/carla/status"),
+  v31Version: () => request<V31Versions>("/v3_1/carla/version"),
+  v31Maps: () => request<V31Maps>("/v3_1/carla/maps"),
+  v31Vehicles: () => request<V31Vehicles>("/v3_1/carla/vehicles"),
+  v31Connect: () => request<{ status: V31Status; versions: V31Versions }>("/v3_1/carla/connect", { method: "POST" }),
+  v31Disconnect: () => request<{ status: V31Status }>("/v3_1/carla/disconnect", { method: "POST" }),
+  v31StartSession: (payload: V31StartPayload) =>
+    request<V31SessionStatus>("/v3_1/carla/session/start", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  v31Session: (sessionId: string) =>
+    request<V31SessionStatus>(`/v3_1/carla/session/${encodeURIComponent(sessionId)}`),
+  v31Pause: (sessionId: string) =>
+    request<V31SessionStatus>(`/v3_1/carla/session/${encodeURIComponent(sessionId)}/pause`, { method: "POST" }),
+  v31Resume: (sessionId: string) =>
+    request<V31SessionStatus>(`/v3_1/carla/session/${encodeURIComponent(sessionId)}/resume`, { method: "POST" }),
+  v31Stop: (sessionId: string) =>
+    request<V31SessionStatus>(`/v3_1/carla/session/${encodeURIComponent(sessionId)}/stop`, { method: "POST" }),
+  v31SpawnVehicle: (payload: V31StartPayload & { session_id: string }) =>
+    request<V31SessionStatus>("/v3_1/carla/vehicle/spawn", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  v31DestroyVehicle: (sessionId: string) =>
+    request<V31SessionStatus>("/v3_1/carla/vehicle/destroy", {
+      method: "POST",
+      body: JSON.stringify({ session_id: sessionId }),
+    }),
+  v31Sensors: (sessionId: string) =>
+    request<V31Sensors>(`/v3_1/carla/sensors${qs({ session_id: sessionId })}`),
+  v31Sensor: (sessionId: string, sensorId: string) =>
+    request<V31Sensors["sensors"][number]>(
+      `/v3_1/carla/sensors/${encodeURIComponent(sensorId)}${qs({ session_id: sessionId })}`,
+    ),
+  v31CameraLatest: (sessionId: string) =>
+    request<V31CameraFrame>(`/v3_1/carla/camera/latest${qs({ session_id: sessionId })}`),
+  v31LidarLatest: (sessionId: string) =>
+    request<V31LidarFrame>(`/v3_1/carla/lidar/latest${qs({ session_id: sessionId })}`),
+  v31Synchronization: (sessionId: string) =>
+    request<V31Synchronization>(`/v3_1/carla/synchronization/status${qs({ session_id: sessionId })}`),
+  v31Scenarios: () => request<{ scenarios: V31Scenario[] }>("/v3_1/carla/scenarios"),
+  v31Scenario: (scenarioId: string) =>
+    request<V31Scenario>(`/v3_1/carla/scenarios/${encodeURIComponent(scenarioId)}`),
+  v31RunValidation: (payload: V31ValidationPayload = {}) =>
+    request<V31ValidationRunResult>(
+      "/v3_1/carla/validation/run",
+      { method: "POST", body: JSON.stringify(payload) },
+      LONG_TIMEOUT_MS,
+    ),
+  v31Validation: (runId: string) =>
+    request<V31ValidationReport>(`/v3_1/carla/validation/${encodeURIComponent(runId)}`),
+  v31Evidence: (runId: string) =>
+    request<V31EvidencePack>(`/v3_1/carla/evidence/${encodeURIComponent(runId)}`),
+  v31Runs: () => request<{ runs: V31RunRecord[] }>("/v3_1/carla/runs"),
 };
 
 export function errorMessage(error: unknown): string {

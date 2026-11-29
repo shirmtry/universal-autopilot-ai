@@ -58,6 +58,18 @@ const NAV_GROUPS: Array<{ key: string; items: Array<{ to: string; key: string; i
     ],
   },
   {
+    key: "nav.groupV31",
+    items: [
+      { to: "/simulator/carla", key: "nav.carla", icon: "simulator" },
+      { to: "/simulator/carla/vehicles", key: "nav.carlaVehicles", icon: "vehicles" },
+      { to: "/simulator/carla/camera", key: "nav.carlaCamera", icon: "camera" },
+      { to: "/simulator/carla/lidar", key: "nav.carlaLidar", icon: "lidar" },
+      { to: "/simulator/carla/synchronization", key: "nav.carlaSync", icon: "fusion" },
+      { to: "/simulator/carla/telemetry", key: "nav.carlaTelemetry", icon: "health" },
+      { to: "/simulator/carla/validation", key: "nav.carlaValidation", icon: "reports" },
+    ],
+  },
+  {
     key: "nav.groupResearch",
     items: [
       { to: "/vehicles", key: "nav.vehicles", icon: "vehicles" },
@@ -75,6 +87,13 @@ const PAGE_KEYS: Record<string, string> = {
   "/simulator/lidar": "nav.lidar",
   "/simulator/fusion": "nav.fusion",
   "/system-health": "nav.systemHealth",
+  "/simulator/carla": "nav.carla",
+  "/simulator/carla/vehicles": "nav.carlaVehicles",
+  "/simulator/carla/camera": "nav.carlaCamera",
+  "/simulator/carla/lidar": "nav.carlaLidar",
+  "/simulator/carla/synchronization": "nav.carlaSync",
+  "/simulator/carla/telemetry": "nav.carlaTelemetry",
+  "/simulator/carla/validation": "nav.carlaValidation",
   "/vehicles": "nav.vehicles",
   "/ai-lab": "nav.ailab",
   "/scenarios": "nav.scenarios",
@@ -114,7 +133,7 @@ export function Layout() {
                 <NavLink
                   key={item.to}
                   to={item.to}
-                  end={item.to === "/simulator"}
+                  end={item.to === "/simulator" || item.to === "/simulator/carla"}
                   className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
                   onClick={() => setNavOpen(false)}
                 >
