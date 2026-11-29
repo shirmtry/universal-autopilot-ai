@@ -1,0 +1,72 @@
+name: Overnight Simulation
+
+on:
+  workflow_call:
+    inputs:
+      retention-days:
+        description: Artifact retention in days.
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  simulation:
+    name: Hardware preflight, fixture vehicle, sensors and AI contracts
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    env:
+      UAA_ENV: test
+      UAA_ENABLE_CARLA_PROBE: "false"
+      UAA_LOG_LEVEL: WARNING
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -r requirements-dev.txt
+      - name: Create report directory
+        run: mkdir -p reports/overnight
+      - name: Hardware preflight
+        id: hardware
+        continue-on-error: true
+        run: python scripts/ci/hardware_preflight.py --print
+      - name: FIXTURE virtual vehicle validation
+        id: vehicle
+        continue-on-error: true
+        run: python scripts/ci/virtual_vehicle_validation.py --print
+      - name: Fixture RGB, LiDAR and synchronization validation
+        id: sensors
+        continue-on-error: true
+        run: python scripts/ci/sensor_validation.py --print
+      - name: AI planner, controller and safety contracts
+        id: ai
+        continue-on-error: true
+        run: python scripts/ci/ai_validation.py --print
+      - name: Upload simulation evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUYTKING-SIMULATION-EVIDENCE
+          path: |
+            reports/overnight/hardware.json
+            reports/overnight/simulation-results.json
+            reports/overnight/sensor-results.json
+            reports/overnight/ai-results.json
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: warn
+      - name: Enforce simulation status
+        if: always()
+        run: |
+          python scripts/ci/check_status.py reports/overnight/simulation-results.json
+          python scripts/ci/check_status.py reports/overnight/sensor-results.json
+          python scripts/ci/check_status.py reports/overnight/ai-results.json
+          python scripts/ci/check_status.py reports/overnight/hardware.json

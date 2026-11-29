@@ -37,6 +37,12 @@ frontend/.vite/
 frontend/.e2e/
 frontend/playwright-report/
 frontend/test-results/
+frontend/screenshots/
+
+# --- Generated test reports -------------------------------------------------
+/backend-test-results.xml
+/frontend/frontend-test-results.xml
+/frontend/playwright-test-results.xml
 npm-debug.log*
 yarn-error.log*
 pnpm-debug.log*

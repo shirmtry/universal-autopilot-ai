@@ -1,0 +1,71 @@
+name: Overnight Backend
+
+on:
+  workflow_call:
+    inputs:
+      retention-days:
+        description: Artifact retention in days.
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  backend:
+    name: Backend tests (pytest, Ruff, JUnit)
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    env:
+      UAA_ENV: test
+      UAA_ENABLE_CARLA_PROBE: "false"
+      UAA_LOG_LEVEL: WARNING
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -r requirements-dev.txt
+      - name: Ruff lint
+        id: ruff
+        continue-on-error: true
+        run: python -m ruff check backend simulation scripts
+      - name: Ruff format check
+        id: ruff_format
+        continue-on-error: true
+        run: python -m ruff format --check backend simulation scripts
+      - name: Pytest with JUnit output
+        id: pytest
+        continue-on-error: true
+        run: python -m pytest --junitxml=backend-test-results.xml -q
+      - name: Summarize backend results
+        if: always()
+        run: |
+          mkdir -p reports/overnight
+          cp backend-test-results.xml reports/overnight/backend-test-results.xml 2>/dev/null || true
+          python scripts/ci/junit_summary.py \
+            --kind backend \
+            --xml backend-test-results.xml \
+            --step "ruff=${{ steps.ruff.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --step "ruff-format=${{ steps.ruff_format.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --step "pytest=${{ steps.pytest.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --out reports/overnight/backend-results.json || true
+          cp reports/overnight/backend-results.json reports/overnight/backend-summary.json 2>/dev/null || true
+      - name: Upload backend results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUYTKING-BACKEND-RESULTS
+          path: reports/overnight
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: warn
+      - name: Enforce backend status
+        if: always()
+        run: python scripts/ci/check_status.py reports/overnight/backend-results.json

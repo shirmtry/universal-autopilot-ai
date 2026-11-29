@@ -1,0 +1,112 @@
+name: Overnight Frontend
+
+on:
+  workflow_call:
+    inputs:
+      retention-days:
+        description: Artifact retention in days.
+        type: number
+        default: 7
+
+permissions:
+  contents: read
+
+jobs:
+  frontend:
+    name: Frontend lint, Vitest, build and Playwright
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      UAA_ENV: test
+      UAA_ENABLE_CARLA_PROBE: "false"
+      UAA_LOG_LEVEL: WARNING
+      UAA_PYTHON: python
+      PLAYWRIGHT_CHANNEL: chromium
+      PLAYWRIGHT_JUNIT_OUTPUT_NAME: playwright-test-results.xml
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: backend/requirements.txt
+      - name: Install backend dependencies for the E2E server
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "20"
+          cache: npm
+          cache-dependency-path: frontend/package-lock.json
+      - name: Install frontend dependencies
+        working-directory: frontend
+        run: npm ci --no-audit --no-fund
+      - name: ESLint
+        id: eslint
+        continue-on-error: true
+        working-directory: frontend
+        run: npm run lint
+      - name: TypeScript check
+        id: typecheck
+        continue-on-error: true
+        working-directory: frontend
+        run: npm run typecheck
+      - name: Production build
+        id: build
+        continue-on-error: true
+        working-directory: frontend
+        run: npm run build
+      - name: Vitest with JUnit output
+        id: vitest
+        continue-on-error: true
+        working-directory: frontend
+        run: |
+          npx vitest run --reporter=default --reporter=junit \
+            --outputFile.junit=frontend-test-results.xml
+      - name: Install Playwright browser
+        id: playwright_install
+        continue-on-error: true
+        working-directory: frontend
+        run: npx playwright install --with-deps chromium
+      - name: Playwright E2E with screenshots
+        id: playwright
+        continue-on-error: true
+        working-directory: frontend
+        run: npx playwright test --reporter=list,junit
+      - name: Collect frontend results
+        if: always()
+        run: |
+          mkdir -p reports/overnight/screenshots reports/overnight/playwright-results
+          cp frontend/frontend-test-results.xml reports/overnight/frontend-test-results.xml 2>/dev/null || true
+          cp frontend/playwright-test-results.xml reports/overnight/playwright-test-results.xml 2>/dev/null || true
+          cp -r frontend/screenshots/. reports/overnight/screenshots/ 2>/dev/null || true
+          cp -r frontend/.e2e/test-results/. reports/overnight/playwright-results/ 2>/dev/null || true
+          python scripts/ci/junit_summary.py \
+            --kind frontend \
+            --xml frontend/frontend-test-results.xml \
+            --step "eslint=${{ steps.eslint.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --step "typecheck=${{ steps.typecheck.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --step "build=${{ steps.build.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --step "vitest=${{ steps.vitest.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --out reports/overnight/frontend-results.json || true
+          python scripts/ci/junit_summary.py \
+            --kind frontend \
+            --xml frontend/playwright-test-results.xml \
+            --step "playwright-install=${{ steps.playwright_install.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --step "playwright=${{ steps.playwright.outcome == 'success' && 'PASS' || 'FAIL' }}" \
+            --out reports/overnight/playwright-results.json || true
+      - name: Upload frontend and Playwright results
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUYTKING-FRONTEND-RESULTS
+          path: reports/overnight
+          retention-days: ${{ inputs.retention-days }}
+          if-no-files-found: warn
+      - name: Enforce frontend status
+        if: always()
+        run: python scripts/ci/check_status.py reports/overnight/frontend-results.json
+      - name: Enforce Playwright status
+        if: always()
+        run: python scripts/ci/check_status.py reports/overnight/playwright-results.json

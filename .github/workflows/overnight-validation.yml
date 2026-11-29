@@ -1,0 +1,181 @@
+name: Overnight Validation
+
+on:
+  workflow_dispatch:
+    inputs:
+      include_carla_live:
+        description: "Run the GPU-only CARLA live workflow (requires a registered self-hosted runner)."
+        type: boolean
+        default: false
+  schedule:
+    # 16:00 UTC = 23:00 Asia/Ho_Chi_Minh. GitHub only schedules workflows that
+    # exist on the default branch; see docs/OVERNIGHT_AUTOMATION.md before relying on it.
+    - cron: "0 16 * * *"
+  pull_request:
+    # workflow_dispatch needs the file to exist on the default branch, so a
+    # PR run is the only way to execute the pipeline before this merges.
+    types: [labeled]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: overnight-validation-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  preflight:
+    name: Hardware preflight (read-only)
+    if: ${{ github.event_name != 'pull_request' || github.event.label.name == 'run-overnight' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Create report directory
+        run: mkdir -p reports/overnight
+      - name: Detect hardware and CARLA level
+        run: python scripts/ci/hardware_preflight.py --print
+      - name: Upload preflight
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: overnight-hardware
+          path: reports/overnight/hardware.json
+          retention-days: 7
+          if-no-files-found: warn
+
+  backend:
+    name: Backend
+    if: ${{ github.event_name != 'pull_request' || github.event.label.name == 'run-overnight' }}
+    uses: ./.github/workflows/overnight-backend.yml
+    with:
+      retention-days: 7
+
+  frontend:
+    name: Frontend and Playwright
+    if: ${{ github.event_name != 'pull_request' || github.event.label.name == 'run-overnight' }}
+    uses: ./.github/workflows/overnight-frontend.yml
+    with:
+      retention-days: 7
+
+  simulation:
+    name: Simulation and sensors (fixture)
+    needs: preflight
+    if: ${{ github.event_name != 'pull_request' || github.event.label.name == 'run-overnight' }}
+    uses: ./.github/workflows/overnight-simulation.yml
+    with:
+      retention-days: 7
+
+  carla_live:
+    name: CARLA live (GPU runner, opt-in)
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.include_carla_live }}
+    uses: ./.github/workflows/carla-live-validation.yml
+    with:
+      retention-days: 7
+
+  evidence:
+    name: Evidence and security
+    needs: [backend, frontend, simulation]
+    if: always() && (github.event_name != 'pull_request' || github.event.label.name == 'run-overnight')
+    uses: ./.github/workflows/overnight-evidence.yml
+    with:
+      retention-days: 7
+
+  report:
+    name: Final report and job summary
+    needs: [preflight, backend, frontend, simulation, evidence, carla_live]
+    if: always() && (github.event_name != 'pull_request' || github.event.label.name == 'run-overnight')
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Prepare report directory
+        run: mkdir -p reports/overnight
+      - name: Download evidence bundle
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: overnight-evidence
+          path: reports/overnight
+      - name: Download preflight
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: overnight-hardware
+          path: reports/overnight
+      - name: Download backend results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: HUYTKING-BACKEND-RESULTS
+          path: reports/overnight
+      - name: Download frontend results
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: HUYTKING-FRONTEND-RESULTS
+          path: reports/overnight
+      - name: Download simulation evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: HUYTKING-SIMULATION-EVIDENCE
+          path: reports/overnight
+      - name: Download CARLA live evidence
+        continue-on-error: true
+        uses: actions/download-artifact@v4
+        with:
+          name: HUYTKING-CARLA-LIVE-EVIDENCE
+          path: reports/overnight
+      - name: Re-hash final evidence
+        if: always()
+        continue-on-error: true
+        run: python scripts/ci/evidence_check.py --dir reports/overnight --print
+      - name: Secret scan
+        if: always()
+        continue-on-error: true
+        run: python scripts/ci/secret_scan.py --print
+      - name: Generate final report
+        if: always()
+        run: python scripts/ci/generate_overnight_report.py
+      - name: Publish job summary
+        if: always()
+        run: |
+          if [ -f reports/overnight/github-step-summary.md ]; then
+            cat reports/overnight/github-step-summary.md >> "$GITHUB_STEP_SUMMARY"
+          else
+            echo "## HUYTKING — OVERNIGHT MISSION" >> "$GITHUB_STEP_SUMMARY"
+            echo "" >> "$GITHUB_STEP_SUMMARY"
+            echo "**Overall status:** BLOCKED — report generation failed; inspect the job logs." >> "$GITHUB_STEP_SUMMARY"
+          fi
+      - name: Upload overnight report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: HUYTKING-OVERNIGHT-REPORT
+          path: |
+            reports/overnight/FINAL_REPORT.md
+            reports/overnight/summary.json
+            reports/overnight/hardware.json
+            reports/overnight/backend-results.json
+            reports/overnight/frontend-results.json
+            reports/overnight/playwright-results.json
+            reports/overnight/simulation-results.json
+            reports/overnight/sensor-results.json
+            reports/overnight/ai-results.json
+            reports/overnight/evidence-verification.json
+            reports/overnight/evidence-manifest.json
+            reports/overnight/secret-scan.json
+            reports/overnight/workflow-metadata.json
+            reports/overnight/github-step-summary.md
+          retention-days: 7
+          if-no-files-found: warn
+      - name: Enforce overall status
+        if: always()
+        run: python scripts/ci/check_status.py reports/overnight/summary.json --allow-conditional-blocked
