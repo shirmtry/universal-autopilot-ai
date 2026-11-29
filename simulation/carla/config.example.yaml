@@ -1,0 +1,30 @@
+# V3.1 CARLA 1.0 live-validation configuration (simulation-only).
+# Copy outside the repository or export these values as environment variables.
+# Never commit credentials: CARLA has none, and every default binds to localhost.
+
+# Connection (localhost or an explicitly approved private host only)
+CARLA_HOST: 127.0.0.1
+CARLA_RPC_PORT: 2000
+CARLA_TIMEOUT: 10.0
+
+# Version gate: never mix CARLA 1.0 (UE5) with 0.9.x (UE4) packages
+CARLA_VERSION: "1.0"
+
+# Deterministic synchronous stepping
+CARLA_FIXED_DELTA: 0.05
+
+# Controlled validation world
+CARLA_MAP: Town01
+CARLA_RENDER_MODE: normal
+
+# LOW | STANDARD | HIGH resource profile
+CARLA_PROFILE: LOW
+
+# Optional JSON override, merged over the selected profile
+# CARLA_SENSOR_CONFIG: {"camera": {"width": 640, "height": 360, "fov": 90.0}, "lidar": {"channels": 16, "range_m": 30.0, "points_per_second": 60000, "rotation_frequency": 10.0}}
+
+# Explicit live opt-in for API/session/mutation endpoints
+UAA_CARLA_LIVE: "0"
+
+# Comma-separated private hosts allowed beyond localhost (leave empty by default)
+CARLA_APPROVED_HOSTS: ""

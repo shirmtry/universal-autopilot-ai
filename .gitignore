@@ -9,6 +9,12 @@ __pycache__/
 backend/.venv/
 .venv/
 venv/
+simulation/carla_env/.venv/
+simulation/carla_env/*.whl
+simulation/carla_env/Python*/
+simulation/carla_env/Scripts/
+simulation/carla_env/Lib/
+simulation/carla_env/Include/
 
 # --- Runtime data -----------------------------------------------------------
 backend/data/
@@ -19,6 +25,10 @@ backend/data/
 # Generated evidence packages stay out of source control.
 reports/*
 !reports/README.md
+# The V3.1 final report is a mission deliverable, not generated evidence.
+!reports/v3_1/
+reports/v3_1/*
+!reports/v3_1/V3_1_FINAL_REPORT.md
 
 # --- Node / frontend --------------------------------------------------------
 frontend/node_modules/
