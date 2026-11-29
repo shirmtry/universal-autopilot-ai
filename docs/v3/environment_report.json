@@ -1,0 +1,88 @@
+{
+  "generated_by": "scripts/v3_environment_report.py",
+  "platform": {
+    "os": "Windows",
+    "release": "10",
+    "version": "10.0.19045",
+    "machine": "AMD64",
+    "windows_build": "10.0.19045"
+  },
+  "hardware": {
+    "cpu": {
+      "Name": "Intel(R) Core(TM) i7-5600U CPU @ 2.60GHz",
+      "NumberOfCores": 2,
+      "NumberOfLogicalProcessors": 4
+    },
+    "cores": 2,
+    "ram_gb": 7.9,
+    "gpus": [
+      {
+        "Name": "Intel(R) HD Graphics 5500",
+        "vram_gb": 1,
+        "DriverVersion": "20.19.15.5063"
+      }
+    ],
+    "max_vram_gb": 1.0,
+    "disks": "Get-CimInstance : Invalid query \nAt line:1 char:1\n+ Get-CimInstance Win32_LogicalDisk -Filter 'DeviceType=3' | Select-Obj ...\n+ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~\n    + CategoryInfo          : InvalidArgument: (:) [Get-CimInstance], CimException\n    + FullyQualifiedErrorId : HRESULT 0x80041017,Microsoft.Management.Infrastructure.CimCmdlets.GetCimInstanceCommand"
+  },
+  "toolchain": {
+    "python": {
+      "version": "3.12.10",
+      "executable": "C:\\Users\\DELL\\Documents\\Qoder\\2026-11-29\\5ce8c638\\universal-autopilot-ai\\backend\\.venv\\Scripts\\python.exe"
+    },
+    "node": null,
+    "npm": null,
+    "git": "git version 2.52.0.windows.1",
+    "docker": null,
+    "cuda_nvcc": null,
+    "nvidia_smi": false
+  },
+  "python_packages": {
+    "carla": false,
+    "traci": false,
+    "sumo": false,
+    "torch": false,
+    "cv2": false,
+    "numpy": false,
+    "rclpy": false,
+    "psycopg": true,
+    "alembic": true,
+    "fastapi": true
+  },
+  "versions": {
+    "carla": "not-installed",
+    "sumo": "not-installed",
+    "ros2": "not-installed"
+  },
+  "assessment": {
+    "full_carla_graphical": {
+      "supported": false,
+      "reason": "Insufficient host: RAM 7.9 GB, 2 cores, VRAM 1.0 GB, NVIDIA GPU absent."
+    },
+    "carla_no_rendering": {
+      "supported": false,
+      "reason": "CARLA server still requires the full host; no-rendering only skips sensor rendering."
+    },
+    "carla_sensor_rendering": {
+      "supported": false,
+      "reason": "RGB/LiDAR rendering needs a dedicated GPU with sufficient VRAM."
+    },
+    "local_simulator": {
+      "supported": true,
+      "reason": "Deterministic pure-Python simulator runs on CPU only."
+    },
+    "ai_inference": {
+      "supported": false,
+      "mode": "algorithmic-baseline",
+      "reason": "No trained model runtime; V3 uses a clearly-labelled algorithmic baseline."
+    },
+    "sumo_traffic": {
+      "supported": false,
+      "reason": "SUMO/traCI not installed in this environment."
+    }
+  },
+  "hardware_gate": {
+    "carla_live_allowed": false,
+    "decision": "BLOCKED: do not download CARLA assets; use adapter fixtures and local simulator."
+  }
+}
