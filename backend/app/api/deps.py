@@ -19,3 +19,11 @@ def get_app_settings(request: Request) -> Settings:
 
 def get_simulation(request: Request) -> SimulationService:
     return request.app.state.simulation
+
+
+def get_v3(request: Request):
+    return request.app.state.v3
+
+
+def get_v3_streams(request: Request):
+    return request.app.state.v3_streams
