@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { ApiError, api, errorMessage, exportUrl, reportFileUrl, telemetrySocketUrl } from "./api";
+import { ApiError, api, errorMessage, exportUrl, reportFileUrl, telemetrySocketUrl, v3SocketUrl } from "./api";
 
 function fakeResponse(body: unknown, status = 200): Response {
   return {
@@ -26,6 +26,25 @@ describe("api helpers", () => {
 
   it("derives the telemetry websocket URL from the page origin", () => {
     expect(telemetrySocketUrl()).toMatch(/^ws:\/\/[^/]+\/ws\/telemetry$/);
+  });
+
+  it("builds session-scoped V3 websocket URLs", () => {
+    expect(v3SocketUrl("sensors", "v3sim_1")).toMatch(
+      /^ws:\/\/[^/]+\/ws\/v3\/sensors\/v3sim_1$/,
+    );
+  });
+
+  it("posts a V3 start payload to the sessions endpoint", async () => {
+    const fetchMock = vi.fn().mockResolvedValue(fakeResponse({ session_id: "v3sim_1", status: "running" }));
+    vi.stubGlobal("fetch", fetchMock);
+    await api.v3Start({ scenario_id: "scn_v3_multi_actor_tracking", real_time: true });
+    expect(fetchMock).toHaveBeenCalledWith(
+      "/api/v3/sessions/start",
+      expect.objectContaining({
+        method: "POST",
+        body: JSON.stringify({ scenario_id: "scn_v3_multi_actor_tracking", real_time: true }),
+      }),
+    );
   });
 
   it("formats ApiError details for display", () => {

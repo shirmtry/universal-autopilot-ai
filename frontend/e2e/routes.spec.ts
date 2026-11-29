@@ -3,6 +3,11 @@ import { expect, test } from "@playwright/test";
 const pages = [
   { path: "/dashboard", title: "Mission control" },
   { path: "/simulator", title: "Simulator" },
+  { path: "/simulator/3d", title: "3D simulator" },
+  { path: "/simulator/lidar", title: "LiDAR point cloud" },
+  { path: "/simulator/fusion", title: "Camera–LiDAR fusion" },
+  { path: "/simulator/camera", title: "Camera view" },
+  { path: "/system-health", title: "System health" },
   { path: "/vehicles", title: "Virtual vehicle profiles" },
   { path: "/ai-lab", title: "AI lab" },
   { path: "/scenarios", title: "Scenario library" },

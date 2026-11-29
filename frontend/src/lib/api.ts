@@ -22,6 +22,18 @@ import type {
   SystemStatus,
   VehicleProfile,
 } from "../types";
+import type {
+  V3EvidenceVerification,
+  V3Fusion,
+  V3ModelInfo,
+  V3ScenarioLibrary,
+  V3SensorFrame,
+  V3SessionStatus,
+  V3SimulationFrame,
+  V3StartPayload,
+  V3Status,
+  V3TelemetryFrame,
+} from "../types_v3";
 
 export const API_BASE = (import.meta.env.VITE_API_BASE as string | undefined) ?? "/api";
 
@@ -102,14 +114,24 @@ export function reportFileUrl(runId: string, filename: string): string {
   return `${API_BASE}/reports/${encodeURIComponent(runId)}/file/${encodeURIComponent(filename)}`;
 }
 
-export function telemetrySocketUrl(): string {
+function socketUrl(path: string): string {
   const base = API_BASE.replace(/\/api\/?$/, "");
-  const path = `${base}/ws/telemetry`;
-  if (/^https?:/i.test(path)) {
-    return path.replace(/^http/i, "ws");
+  const full = `${base}${path}`;
+  if (/^https?:/i.test(full)) {
+    return full.replace(/^http/i, "ws");
   }
   const protocol = window.location.protocol === "https:" ? "wss:" : "ws:";
-  return `${protocol}//${window.location.host}${path.startsWith("/") ? "" : "/"}${path}`;
+  return `${protocol}//${window.location.host}${full.startsWith("/") ? "" : "/"}${full}`;
+}
+
+export function telemetrySocketUrl(): string {
+  return socketUrl("/ws/telemetry");
+}
+
+export type V3Channel = "simulation" | "sensors" | "telemetry";
+
+export function v3SocketUrl(channel: V3Channel, sessionId: string): string {
+  return socketUrl(`/ws/v3/${channel}/${encodeURIComponent(sessionId)}`);
 }
 
 export const api = {
@@ -192,6 +214,50 @@ export const api = {
   settings: () => request<SettingsResponse>("/settings"),
   updateSettings: (payload: Record<string, unknown>) =>
     request<SettingsResponse>("/settings", { method: "PUT", body: JSON.stringify(payload) }),
+
+  // ------------------------------------------------------------------ V3 API
+  v3Status: () => request<V3Status>("/v3/status"),
+  v3Models: () => request<{ models: V3ModelInfo[]; safety_boundary: string }>("/v3/models"),
+  v3Scenarios: () => request<V3ScenarioLibrary>("/v3/scenarios"),
+  v3Sessions: () => request<{ sessions: V3SessionStatus[] }>("/v3/sessions"),
+  v3Session: (sessionId: string) =>
+    request<V3SessionStatus>(`/v3/sessions/${encodeURIComponent(sessionId)}`),
+  v3Start: (payload: V3StartPayload) =>
+    request<V3SessionStatus>("/v3/sessions/start", {
+      method: "POST",
+      body: JSON.stringify(payload),
+    }),
+  v3Pause: (sessionId: string) =>
+    request<V3SessionStatus>(`/v3/sessions/${encodeURIComponent(sessionId)}/pause`, { method: "POST" }),
+  v3Resume: (sessionId: string) =>
+    request<V3SessionStatus>(`/v3/sessions/${encodeURIComponent(sessionId)}/resume`, { method: "POST" }),
+  v3Stop: (sessionId: string) =>
+    request<V3SessionStatus>(`/v3/sessions/${encodeURIComponent(sessionId)}/stop`, { method: "POST" }),
+  v3Reset: (sessionId: string) =>
+    request<V3SessionStatus>(`/v3/sessions/${encodeURIComponent(sessionId)}/reset`, { method: "POST" }),
+  v3Frame: (sessionId: string) =>
+    request<V3SimulationFrame>(`/v3/sessions/${encodeURIComponent(sessionId)}/frame`),
+  v3Sensors: (sessionId: string) =>
+    request<V3SensorFrame>(`/v3/sessions/${encodeURIComponent(sessionId)}/sensors`),
+  v3Telemetry: (sessionId: string) =>
+    request<V3TelemetryFrame>(`/v3/sessions/${encodeURIComponent(sessionId)}/telemetry`),
+  v3Fusion: (sessionId: string) =>
+    request<{ session_id: string; frame_id: number; fusion: V3Fusion; safety_boundary: string }>(
+      `/v3/sessions/${encodeURIComponent(sessionId)}/fusion`,
+    ),
+  v3SessionEvidence: (sessionId: string) =>
+    request<{
+      session_id: string;
+      run_id: string;
+      path: string;
+      files: Array<{ name: string; sha256: string; bytes: number }>;
+      manifest_sha256: string;
+      verification: V3EvidenceVerification;
+      error: string | null;
+      safety_boundary: string;
+    }>(`/v3/sessions/${encodeURIComponent(sessionId)}/evidence`),
+  v3VerifyEvidence: (runId: string) =>
+    request<V3EvidenceVerification>(`/v3/evidence/${encodeURIComponent(runId)}`),
 };
 
 export function errorMessage(error: unknown): string {

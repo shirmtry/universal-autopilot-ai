@@ -5,7 +5,7 @@ import { useTelemetryContext } from "../hooks/telemetryContext";
 import { ErrorBoundary } from "./ErrorBoundary";
 import { StatusBadge } from "./ui";
 
-type IconName = "dashboard" | "simulator" | "vehicles" | "ailab" | "scenarios" | "analytics" | "reports" | "benchmark" | "settings";
+type IconName = "dashboard" | "simulator" | "vehicles" | "ailab" | "scenarios" | "analytics" | "reports" | "benchmark" | "settings" | "cube" | "camera" | "lidar" | "fusion" | "health";
 
 const ICON_PATHS: Record<IconName, string[]> = {
   dashboard: ["M4 4h7v7H4z", "M13 4h7v4h-7z", "M13 10h7v10h-7z", "M4 13h7v7H4z"],
@@ -17,6 +17,11 @@ const ICON_PATHS: Record<IconName, string[]> = {
   reports: ["M6 3h9l4 4v14H6z", "M14 3v5h5", "M9 13h7", "M9 17h5"],
   benchmark: ["M3 3v18h18", "M7 15l3-4 3 2 4-6", "M17 7h3v3"],
   settings: ["M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z", "M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.2 1a7 7 0 0 0-2-1.2L14.4 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.2-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.2-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.2 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"],
+  cube: ["M12 3l8 4.5v9L12 21l-8-4.5v-9z", "M12 12l8-4.5", "M12 12L4 7.5", "M12 12v9"],
+  camera: ["M4 8h3l2-3h6l2 3h3v11H4z", "M12 11a3 3 0 1 0 0 6 3 3 0 0 0 0-6z"],
+  lidar: ["M12 12v9", "M5 8l7 4 7-4", "M12 3v9", "M4 6l8-3 8 3", "M9 21h6"],
+  fusion: ["M3 6h6l3 6", "M3 18h6l3-6", "M12 12h4", "M16 9h5", "M16 15h5", "M16 12h6"],
+  health: ["M3 12h4l2-5 4 10 2-5h6"],
 };
 
 function Icon({ name }: { name: IconName }) {
@@ -43,6 +48,16 @@ const NAV_GROUPS: Array<{ key: string; items: Array<{ to: string; key: string; i
     ],
   },
   {
+    key: "nav.groupV3",
+    items: [
+      { to: "/simulator/3d", key: "nav.simulator3d", icon: "cube" },
+      { to: "/simulator/lidar", key: "nav.lidar", icon: "lidar" },
+      { to: "/simulator/fusion", key: "nav.fusion", icon: "fusion" },
+      { to: "/simulator/camera", key: "nav.camera", icon: "camera" },
+      { to: "/system-health", key: "nav.systemHealth", icon: "health" },
+    ],
+  },
+  {
     key: "nav.groupResearch",
     items: [
       { to: "/vehicles", key: "nav.vehicles", icon: "vehicles" },
@@ -55,6 +70,11 @@ const NAV_GROUPS: Array<{ key: string; items: Array<{ to: string; key: string; i
 const PAGE_KEYS: Record<string, string> = {
   "/dashboard": "nav.dashboard",
   "/simulator": "nav.simulator",
+  "/simulator/3d": "nav.simulator3d",
+  "/simulator/camera": "nav.camera",
+  "/simulator/lidar": "nav.lidar",
+  "/simulator/fusion": "nav.fusion",
+  "/system-health": "nav.systemHealth",
   "/vehicles": "nav.vehicles",
   "/ai-lab": "nav.ailab",
   "/scenarios": "nav.scenarios",
@@ -94,6 +114,7 @@ export function Layout() {
                 <NavLink
                   key={item.to}
                   to={item.to}
+                  end={item.to === "/simulator"}
                   className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
                   onClick={() => setNavOpen(false)}
                 >
@@ -153,8 +174,8 @@ export function Layout() {
         </main>
 
         <footer className="app-footer">
-          <span>{t("app.name")} · v0.2.0 · Simulation-only research platform</span>
-          <span>{t("topbar.language")}: {lang.toUpperCase()} · Local deterministic simulator</span>
+          <span>{t("app.name")} · v3.0.0 · Simulation-only research platform</span>
+          <span>{t("topbar.language")}: {lang.toUpperCase()} · Local simulator · LiDAR-only V3</span>
         </footer>
       </div>
     </div>
