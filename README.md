@@ -63,7 +63,7 @@ world — with every result explicitly labelled as simulation evidence.
   and an optional PostgreSQL backend; see [docs/DATABASE.md](docs/DATABASE.md).
 - React 18 + TypeScript dashboard with fourteen routes (nine V2 plus five V3) and
   English/Vietnamese UI.
-- 188 automated backend tests (plus opt-in CARLA, SUMO and PostgreSQL integration tests),
+- 190 automated backend tests (plus opt-in CARLA, SUMO and PostgreSQL integration tests),
   33 Vitest/RTL unit tests and 21 Playwright browser scenarios.
 - CI workflows for backend tests, V3 simulation/evidence smoke tests, migrations, evidence
   integrity, frontend unit tests and browser E2E, Docker Compose config, and library

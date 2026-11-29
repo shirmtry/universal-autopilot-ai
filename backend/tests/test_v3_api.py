@@ -149,13 +149,22 @@ def test_v3_pause_resume_stop_controls(app_client):
     assert evidence["verification"]["valid"] is True
 
 
+def _wait_for_channel_message(websocket, message_type: str, limit: int = 60) -> dict:
+    # The stream first replays the session bootstrap snapshot when no frame exists yet.
+    for _ in range(limit):
+        payload = websocket.receive_json()
+        if payload.get("type") == message_type:
+            return payload
+    raise AssertionError(f"no {message_type} message within {limit} frames")
+
+
 def test_v3_session_scoped_websocket_receives_sensor_payload(app_client):
     client, _, _ = app_client
     started = _start(client, time_limit=10.0)
     session_id = started["session_id"]
 
     with client.websocket_connect(f"/ws/v3/sensors/{session_id}") as websocket:
-        payload = websocket.receive_json()
+        payload = _wait_for_channel_message(websocket, "v3_sensors")
 
     assert payload["type"] == "v3_sensors"
     assert payload["session_id"] == session_id
@@ -175,7 +184,7 @@ def test_v3_session_scoped_websockets_cover_every_channel(app_client):
 
     for channel, message_type in channels.items():
         with client.websocket_connect(f"/ws/v3/{channel}/{session_id}") as websocket:
-            payload = websocket.receive_json()
+            payload = _wait_for_channel_message(websocket, message_type)
         assert payload["type"] == message_type
         assert payload["session_id"] == session_id
 
