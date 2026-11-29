@@ -12,6 +12,10 @@
    is never touched.
 5. **Optional dependencies stay optional.** CI runs without CARLA, SUMO, ROS 2 or a GPU; the
    CARLA probe is disabled.
+6. **Fixtures are not live runs.** V3.1 fixture tests exercise the real control flow against
+   a fake `carla` module and are reported as fixture coverage. Live CARLA tests carry the
+   `carla_live` marker and are skipped with `BLOCKED` when no server is reachable; a
+   skipped or blocked test is never counted as a pass.
 
 ## Backend suite
 
@@ -47,6 +51,9 @@ backend/.venv/Scripts/python -m pytest backend/tests -q
 | `test_v3_safety.py` | Every V3 safety rule, warning vs critical latch, emergency-stop latency |
 | `test_v3_evidence.py` | `V3_EVIDENCE` happy path, tamper/missing-file/schema rejection |
 | `test_v3_api.py` | `/api/v3` status, models, scenarios/groups, session lifecycle, frames, fusion, safety, evidence, benchmarks |
+| `test_carla_v3_1.py` | V3.1 fixture suite: profiles, version gate, connection lifecycle, ego spawn, RGB BGRA→RGB decode, LiDAR XYZI + PLY/NPZ export, frame-ID synchronization (missing/late/duplicate/out-of-order), coordinate transforms, control expiry/limits/emergency stop, safety bridge, ten scenarios, evidence checksums and tamper rejection, service end-to-end |
+| `test_v3_1_api.py` | `/api/v3_1/carla` status, gate-blocked 409 responses, session lifecycle, sensor/sync endpoints, scenarios, validation, evidence, runs |
+| `test_carla_live.py` | Opt-in live CARLA 1.0 handshake and synchronized camera+LiDAR evidence; `carla_live` marker, skipped with `BLOCKED` without a reachable server |
 
 ## Frontend checks
 
@@ -68,6 +75,7 @@ npm run build      # tsc --noEmit + Vite production build
 | `src/components/ui.test.tsx` | Status badges, empty states, stats |
 | `src/pages/Scenarios.test.tsx` | Card rendering, search filter, difficulty filter |
 | `src/pages/SimulatorCamera.test.tsx` | Camera page shows "Camera feed unavailable", `NOT_INSTALLED`, honesty constraints and no `<img>` |
+| `src/pages/SimulatorCarla.test.tsx` | V3.1 gate banner and blocked reason, no placeholder camera image, LiDAR label/point count, synchronization status, blocked validation and empty runs |
 
 ### Browser E2E (Playwright)
 
@@ -119,6 +127,22 @@ backend/.venv/Scripts/python scripts/v3_smoke.py
 Exit code `0` means all checks passed (currently 11/11); the JSON summary lists each
 check by name.
 
+## V3.1 CARLA smoke test
+
+`scripts/v3_1_carla_smoke.py` always runs the software checks (config profiles, frame-ID
+synchronization, WebSocket channel list, ten versioned scenarios, API prefix/version) and
+reports the hardware gate. A live validation run happens only when the gate allows it,
+`UAA_CARLA_LIVE=1` is set **and** the RPC port is open; otherwise the summary says
+`"live_execution": "BLOCKED"` with a reason. A fixture result is never substituted.
+
+```bash
+backend/.venv/Scripts/python scripts/v3_1_carla_smoke.py
+backend/.venv/Scripts/python -m pytest backend/tests/test_carla_live.py -q -m carla_live
+```
+
+On this LEVEL C host the smoke exits `0` for the software checks and the live run is
+`BLOCKED`; the live pytest module is skipped with the same reason.
+
 ## CI
 
 `.github/workflows/ci.yml`:
@@ -167,6 +191,10 @@ Results are reported with actual command output; nothing is marked as passed wit
 - Live CARLA/SUMO/ROS 2 runtime behaviour (not installed; adapters detect only and the
   live tests are skipped unless a simulator is provided). See
   [CARLA_INTEGRATION.md](CARLA_INTEGRATION.md) and [SUMO_INTEGRATION.md](SUMO_INTEGRATION.md).
+- V3.1 live CARLA acceptance: on this host the hardware gate is `LEVEL_C_FIXTURE_DEV` and
+  `allowed = false` (no compatible server, no NVIDIA GPU, RPC ports closed). LEVEL 2 and
+  LEVEL 3 remain **BLOCKED**; the fixture suite proves the software paths only. See
+  [V3_1_CARLA_LIVE.md](V3_1_CARLA_LIVE.md).
 - PostgreSQL is exercised only by the opt-in integration test; CI does not start a server.
 - The Docker image is authored but not built in this environment (Docker unavailable).
   CI validates the Compose file only.
