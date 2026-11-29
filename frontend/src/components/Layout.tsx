@@ -153,7 +153,7 @@ export function Layout() {
         </main>
 
         <footer className="app-footer">
-          <span>{t("app.name")} · v0.1.0 · Simulation-only research platform</span>
+          <span>{t("app.name")} · v0.2.0 · Simulation-only research platform</span>
           <span>{t("topbar.language")}: {lang.toUpperCase()} · Local deterministic simulator</span>
         </footer>
       </div>
