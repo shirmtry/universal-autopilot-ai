@@ -27,6 +27,7 @@ class SimulationStartRequest(BaseModel):
     time_limit: float | None = Field(default=None, ge=5.0, le=600.0)
     ego_speed_kmh: float | None = Field(default=None, ge=0.0, le=200.0)
     weather: WeatherOverride | None = None
+    dt: float | None = Field(default=None, ge=0.001, le=0.5)
     real_time: bool = True
 
 
@@ -41,6 +42,7 @@ class RunScenarioRequest(BaseModel):
     time_limit: float | None = Field(default=None, ge=5.0, le=600.0)
     ego_speed_kmh: float | None = Field(default=None, ge=0.0, le=200.0)
     weather: WeatherOverride | None = None
+    dt: float | None = Field(default=None, ge=0.001, le=0.5)
 
 
 class BatchRunRequest(BaseModel):

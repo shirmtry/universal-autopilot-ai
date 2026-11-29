@@ -131,6 +131,7 @@ def execute_run(
                     "ego_speed_kmh": overrides.ego_speed_kmh if overrides else None,
                     "weather": overrides.weather if overrides else None,
                     "perception_mode": overrides.perception_mode if overrides else None,
+                    "dt": overrides.dt if overrides else None,
                 }
             },
         },
@@ -175,6 +176,7 @@ def run_scenario(
     time_limit: float | None = None,
     ego_speed_kmh: float | None = None,
     weather: dict | None = None,
+    dt: float | None = None,
 ) -> dict:
     scenario = repo.get_scenario_spec(db, scenario_id)
     overrides = Overrides(
@@ -183,6 +185,7 @@ def run_scenario(
         weather=weather,
         perception_mode=perception_mode,
         ego_speed_kmh=ego_speed_kmh,
+        dt=dt,
     )
     return execute_run(
         db,
@@ -257,6 +260,7 @@ def verify_reproducibility(db: Database, settings: Settings, run_id: str) -> dic
         ego_speed_kmh=stored_overrides.get("ego_speed_kmh"),
         weather=stored_overrides.get("weather"),
         perception_mode=run["perception_mode"],
+        dt=config.get("dt_s"),
     )
     try:
         runtime = runtime_from_ids(

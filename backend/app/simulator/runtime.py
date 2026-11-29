@@ -15,7 +15,8 @@ from backend.app.perception.environment import EnvironmentBuilder
 from backend.app.planning.planner import LanePlanner
 from backend.app.prediction.engine import TrajectoryPredictor
 from backend.app.safety.monitor import SafetyMonitor
-from simulation.local_simulator.engine import LocalSimulator
+from simulation.local_simulator.dynamics import validate_timestep
+from simulation.local_simulator.engine import DEFAULT_DT, LocalSimulator
 from simulation.local_simulator.maps import MapData, load_map
 from simulation.local_simulator.profiles import VehicleProfile, load_profile
 
@@ -29,6 +30,7 @@ class Overrides:
     weather: dict | None = None
     perception_mode: str | None = None
     ego_speed_kmh: float | None = None
+    dt: float | None = None
 
 
 class SimulationRuntime:
@@ -47,7 +49,9 @@ class SimulationRuntime:
         self.model_id = model_id
         self.overrides = overrides or Overrides()
         self._apply_overrides()
-        self.sim = LocalSimulator(self.scenario, self.map_data, self.profile)
+        scenario_dt = self.scenario.get("simulation_configuration", {}).get("dt", DEFAULT_DT)
+        resolved_dt = self.overrides.dt if self.overrides.dt is not None else scenario_dt
+        self.sim = LocalSimulator(self.scenario, self.map_data, self.profile, dt=resolved_dt)
         sensor_cfg = self.scenario.get("sensor_configuration", {})
         self.perception = PerceptionEngine(seed=int(self.scenario["random_seed"]))
         self.perception_config = PerceptionConfig(
@@ -73,8 +77,8 @@ class SimulationRuntime:
         )
         self._hash = hashlib.sha256()
         self._last_world_event = 0
-        self._stationary_ticks = 0
-        self._emergency_stop_ticks = 0
+        self._stationary_time_s = 0.0
+        self._emergency_stop_time_s = 0.0
         self._last_plan_reason: str | None = None
         self.pending_safety_events: list[dict] = []
         self.pending_events: list[dict] = []
@@ -117,6 +121,8 @@ class SimulationRuntime:
             if not 0.0 <= self.overrides.ego_speed_kmh <= 200.0:
                 raise ValueError("ego_speed_kmh override must be within [0, 200]")
             scenario["initial_conditions"]["ego_speed_kmh"] = float(self.overrides.ego_speed_kmh)
+        if self.overrides.dt is not None:
+            validate_timestep(self.overrides.dt)
 
     def _update_hash(self, snapshot: dict, safety_result: dict) -> None:
         canonical = {
@@ -150,7 +156,9 @@ class SimulationRuntime:
         start = time.perf_counter()
         snapshot = self.sim.snapshot()
 
-        perception = self.perception.process(snapshot, self.perception_config, self.map_data.signs)
+        perception = self.perception.process(
+            snapshot, self.perception_config, self.map_data.signs, dt=self.sim.dt
+        )
         environment = self.environment.build(snapshot, self.map_data, self.sim.route, perception)
         prediction = self.predictor.predict(
             perception["tracks"], snapshot["ego"], self.sim.route, snapshot["weather"]
@@ -202,13 +210,13 @@ class SimulationRuntime:
 
         speed = float(post["ego"]["speed_mps"])
         if speed < 0.05:
-            self._stationary_ticks += 1
+            self._stationary_time_s += self.sim.dt
         else:
-            self._stationary_ticks = 0
+            self._stationary_time_s = 0.0
         if self.safety.emergency_active and speed < 0.1:
-            self._emergency_stop_ticks += 1
+            self._emergency_stop_time_s += self.sim.dt
         else:
-            self._emergency_stop_ticks = 0
+            self._emergency_stop_time_s = 0.0
 
         frame = {
             "type": "telemetry",
@@ -219,6 +227,7 @@ class SimulationRuntime:
             "map_name": self.map_data.name,
             "bounds": self.map_data.bounds,
             "sim_time": round(post["sim_time"], 2),
+            "dt_s": self.sim.dt,
             "tick": post["tick"],
             "seed": int(self.scenario["random_seed"]),
             "weather": post["weather"],
@@ -281,14 +290,14 @@ class SimulationRuntime:
                 else "route_complete"
             )
         elif (
-            self._stationary_ticks >= 100
+            self._stationary_time_s >= 10.0
             and self.sim.sim_time > 12.0
             and self._last_plan_reason != "traffic_light_stop"
         ):
             # A red-light queue is a legitimate long stop; other 10 s stalls end the run.
             self.done = True
             self.done_reason = "stationary_timeout"
-        elif self.safety.latched_reason and self._emergency_stop_ticks >= 20:
+        elif self.safety.latched_reason and self._emergency_stop_time_s >= 2.0:
             self.done = True
             self.done_reason = "emergency_stop_hold"
 
@@ -325,6 +334,7 @@ class SimulationRuntime:
         }
         summary["model"] = {"id": self.model_id, "perception_mode": self.perception_config.mode}
         summary["simulation_config"] = {
+            "dt_s": self.sim.dt,
             "tick_hz": round(1.0 / self.sim.dt, 2),
             "weather": self.scenario["weather_configuration"],
             "sensor_configuration": self.scenario["sensor_configuration"],
@@ -334,6 +344,7 @@ class SimulationRuntime:
                 "ego_speed_kmh": self.overrides.ego_speed_kmh,
                 "perception_mode": self.overrides.perception_mode,
                 "weather": self.overrides.weather,
+                "dt": self.overrides.dt,
             },
         }
         summary["safety_boundary"] = (

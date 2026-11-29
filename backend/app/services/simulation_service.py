@@ -129,7 +129,7 @@ class SimulationService:
                     "seed": int(scenario["random_seed"]),
                     "status": "running",
                     "started_at": now_iso(),
-                    "config": {"real_time": real_time},
+                    "config": {"real_time": real_time, "dt_s": runtime.sim.dt},
                 },
             )
             repo.create_session(

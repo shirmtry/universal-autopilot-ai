@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from dataclasses import dataclass
 
-from .dynamics import ControlCommand, VehicleState, step_vehicle
+from .dynamics import ControlCommand, VehicleState, step_vehicle, validate_timestep
 from .geometry import obb_overlap, project_point_to_polyline
 from .maps import MapData, Route
 from .profiles import VehicleProfile
@@ -23,15 +23,30 @@ class LaneCheck:
 
 
 class LocalSimulator:
-    def __init__(self, scenario: dict, map_data: MapData, ego_profile: VehicleProfile):
+    def __init__(
+        self,
+        scenario: dict,
+        map_data: MapData,
+        ego_profile: VehicleProfile,
+        dt: float = DEFAULT_DT,
+    ):
         self.scenario = scenario
         self.map_data = map_data
         self.ego_profile = ego_profile
+        self.dt = validate_timestep(dt)
+        self.last_dt = self.dt
         self.world = World.create(scenario, map_data, ego_profile)
-        self.dt = DEFAULT_DT
         self.prev_route_s = self.world.ego.route_s
         self.distance_m = 0.0
         self.last_route_s = self.world.ego.route_s
+
+    def reset(self) -> None:
+        """Restore the simulator to its initial state while keeping the timestep."""
+        self.world = World.create(self.scenario, self.map_data, self.ego_profile)
+        self.prev_route_s = self.world.ego.route_s
+        self.distance_m = 0.0
+        self.last_route_s = self.world.ego.route_s
+        self.last_dt = self.dt
 
     @property
     def route(self) -> Route:
@@ -46,7 +61,8 @@ class LocalSimulator:
         return self.world.tick
 
     def step(self, command: ControlCommand, dt: float | None = None) -> dict:
-        dt = dt or self.dt
+        dt = validate_timestep(self.dt if dt is None else dt)
+        self.last_dt = dt
         world = self.world
         ego = world.ego
         world.apply_scripted_events()

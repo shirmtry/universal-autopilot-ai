@@ -7,8 +7,10 @@ import random
 from dataclasses import dataclass
 
 from backend.app.perception.tracking import MultiObjectTracker
+from simulation.local_simulator.dynamics import validate_timestep
 
 DETECTION_KINDS = {"vehicle": "vehicle", "pedestrian": "pedestrian", "obstacle": "obstacle"}
+DEFAULT_DT = 0.1
 
 
 @dataclass
@@ -41,8 +43,13 @@ class PerceptionEngine:
         return cam_range, lidar_range, max(cam_range, lidar_range)
 
     def process(
-        self, snapshot: dict, config: PerceptionConfig, map_signs: tuple[dict, ...]
+        self,
+        snapshot: dict,
+        config: PerceptionConfig,
+        map_signs: tuple[dict, ...],
+        dt: float = DEFAULT_DT,
     ) -> dict:
+        dt = validate_timestep(dt)
         ego = snapshot["ego"]
         ex, ey = ego["x"], ego["y"]
         cam_range, lidar_range, effective = self.effective_ranges(snapshot, config)
@@ -84,7 +91,7 @@ class PerceptionEngine:
                     }
                 )
 
-        tracks = self.tracker.update(detections, dt=0.1)
+        tracks = self.tracker.update(detections, dt=dt)
 
         sign_detections = []
         if cam_range > 1.0:

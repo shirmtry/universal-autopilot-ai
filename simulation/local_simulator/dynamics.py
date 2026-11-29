@@ -8,6 +8,39 @@ from dataclasses import dataclass
 from .geometry import clamp, wrap_angle
 from .profiles import VehicleProfile
 
+MIN_DT = 1e-3
+MAX_DT = 0.5
+
+
+def validate_timestep(dt: float) -> float:
+    """Return ``dt`` as a float after rejecting values that break integration.
+
+    The simulator integrates a kinematic bicycle model explicitly, so a
+    non-finite, non-positive or oversized step silently corrupts physics. This
+    guard makes the timestep an explicit, checked contract instead of a magic
+    constant.
+    """
+    if isinstance(dt, bool) or not isinstance(dt, (int, float)):
+        raise ValueError("dt must be a real number")
+    value = float(dt)
+    if not math.isfinite(value):
+        raise ValueError("dt must be finite")
+    if value <= 0.0:
+        raise ValueError("dt must be strictly positive")
+    if value < MIN_DT:
+        raise ValueError(f"dt must be >= {MIN_DT} s")
+    if value > MAX_DT:
+        raise ValueError(f"dt must be <= {MAX_DT} s for stable integration")
+    return value
+
+
+def validate_state(state: "VehicleState") -> None:
+    values = (state.x, state.y, state.heading, state.speed, state.accel, state.steer)
+    if any(not math.isfinite(v) for v in values):
+        raise ValueError("vehicle state contains non-finite values")
+    if state.speed < 0.0:
+        raise ValueError("vehicle speed cannot be negative")
+
 
 @dataclass
 class VehicleState:
@@ -40,6 +73,10 @@ def step_vehicle(
     dt: float,
     friction: float = 1.0,
 ) -> VehicleState:
+    dt = validate_timestep(dt)
+    validate_state(state)
+    if profile.wheelbase_m <= 0.0:
+        raise ValueError("profile wheelbase_m must be positive")
     throttle = clamp(command.throttle, 0.0, 1.0)
     brake = clamp(command.brake, 0.0, 1.0)
     friction = clamp(friction, 0.1, 1.0)

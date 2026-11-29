@@ -93,6 +93,7 @@ def run_scenario(
         time_limit=payload.time_limit,
         ego_speed_kmh=payload.ego_speed_kmh,
         weather=weather,
+        dt=payload.dt,
     )
     return {
         "run_id": result["run_id"],

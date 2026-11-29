@@ -32,6 +32,7 @@ def _overrides(payload) -> Overrides:
         weather=weather,
         perception_mode=payload.perception_mode,
         ego_speed_kmh=payload.ego_speed_kmh,
+        dt=payload.dt,
     )
 
 
