@@ -34,7 +34,7 @@ from backend.app.core.logging import configure_logging
 from backend.app.core.ws import ConnectionManager
 from backend.app.services.simulation_service import SimulationService
 from backend.app.services.system_service import SAFETY_BOUNDARY
-from backend.app.storage.database import Database
+from backend.app.storage.database import create_database
 
 logger = logging.getLogger("app.main")
 
@@ -51,7 +51,7 @@ async def lifespan(app: FastAPI):
     settings = Settings.from_env()
     configure_logging(settings.log_level)
     settings.ensure_directories()
-    db = Database(settings)
+    db = create_database(settings)
     manager = ConnectionManager(max_queue=settings.websocket_max_queue)
     await manager.start()
     simulation_service = SimulationService(db, settings, broadcaster=manager.publish_threadsafe)

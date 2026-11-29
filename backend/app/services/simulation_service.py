@@ -117,21 +117,6 @@ class SimulationService:
             session_id = new_id("sim")
             run_id = new_id("run")
             runtime.set_ids(run_id, session_id)
-            repo.create_run(
-                self.db,
-                {
-                    "id": run_id,
-                    "session_id": session_id,
-                    "scenario_id": scenario["scenario_id"],
-                    "profile_id": profile_id,
-                    "model_id": model_id,
-                    "perception_mode": runtime.perception_config.mode,
-                    "seed": int(scenario["random_seed"]),
-                    "status": "running",
-                    "started_at": now_iso(),
-                    "config": {"real_time": real_time, "dt_s": runtime.sim.dt},
-                },
-            )
             repo.create_session(
                 self.db,
                 {
@@ -147,6 +132,21 @@ class SimulationService:
                         "real_time": real_time,
                         "perception_mode": runtime.perception_config.mode,
                     },
+                },
+            )
+            repo.create_run(
+                self.db,
+                {
+                    "id": run_id,
+                    "session_id": session_id,
+                    "scenario_id": scenario["scenario_id"],
+                    "profile_id": profile_id,
+                    "model_id": model_id,
+                    "perception_mode": runtime.perception_config.mode,
+                    "seed": int(scenario["random_seed"]),
+                    "status": "running",
+                    "started_at": now_iso(),
+                    "config": {"real_time": real_time, "dt_s": runtime.sim.dt},
                 },
             )
             session = LiveSession(

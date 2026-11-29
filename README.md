@@ -327,6 +327,7 @@ All backend variables are prefixed `UAA_`; see [`.env.example`](.env.example).
 | `UAA_ENV` | `development` | Environment label |
 | `UAA_HOST` / `UAA_PORT` | `127.0.0.1` / `8000` | Bind address |
 | `UAA_DB_PATH` | `backend/data/autopilot.db` | SQLite file |
+| `UAA_DATABASE_URL` | unset | Select PostgreSQL with `postgresql://…`; see [docs/DATABASE.md](docs/DATABASE.md) |
 | `UAA_REPORTS_DIR` | `reports` | Evidence output directory |
 | `UAA_LOG_LEVEL` | `INFO` | Structured log level |
 | `UAA_DEFAULT_SIMULATOR` | `local` | Default simulator id |
@@ -337,6 +338,10 @@ All backend variables are prefixed `UAA_`; see [`.env.example`](.env.example).
 
 Frontend: `VITE_API_BASE` overrides the API base URL; when unset, Vite proxies `/api` and
 `/ws` to `127.0.0.1:8000`.
+
+Schema changes are managed by Alembic and applied automatically at start-up; existing
+V1 databases are upgraded in place after a backup. See [docs/DATABASE.md](docs/DATABASE.md)
+and [docs/MIGRATION_V2.md](docs/MIGRATION_V2.md).
 
 ## Repository layout
 

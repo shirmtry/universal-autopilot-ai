@@ -17,14 +17,20 @@ def _bool(name: str, default: bool) -> bool:
     return _env(name, "true" if default else "false").strip().lower() in ("1", "true", "yes", "on")
 
 
+def sqlite_url(path: Path) -> str:
+    """Return a SQLAlchemy URL for a local SQLite file (Windows and POSIX)."""
+    return "sqlite:///" + Path(path).resolve().as_posix()
+
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str = "Universal Autopilot AI"
-    version: str = "0.1.0"
+    version: str = "0.2.0"
     environment: str = "development"
     host: str = "127.0.0.1"
     port: int = 8000
     db_path: Path = REPO_ROOT / "backend" / "data" / "autopilot.db"
+    database_url: str | None = None
     reports_dir: Path = REPO_ROOT / "reports"
     cors_origins: tuple[str, ...] = (
         "http://localhost:3000",
@@ -43,11 +49,16 @@ class Settings:
         origins = tuple(
             origin.strip() for origin in _env("CORS_ORIGINS", "").split(",") if origin.strip()
         )
+        database_url = _env("DATABASE_URL", "").strip() or None
+        db_path = Path(_env("DB_PATH", str(REPO_ROOT / "backend" / "data" / "autopilot.db")))
+        if database_url and database_url.startswith("sqlite:///"):
+            db_path = Path(database_url[len("sqlite:///") :])
         return cls(
             environment=_env("ENV", "development"),
             host=_env("HOST", "127.0.0.1"),
             port=int(_env("PORT", "8000")),
-            db_path=Path(_env("DB_PATH", str(REPO_ROOT / "backend" / "data" / "autopilot.db"))),
+            db_path=db_path,
+            database_url=database_url,
             reports_dir=Path(_env("REPORTS_DIR", str(REPO_ROOT / "reports"))),
             cors_origins=origins or cls.cors_origins,
             log_level=_env("LOG_LEVEL", "INFO").upper(),
@@ -60,6 +71,14 @@ class Settings:
     def ensure_directories(self) -> None:
         self.db_path.parent.mkdir(parents=True, exist_ok=True)
         self.reports_dir.mkdir(parents=True, exist_ok=True)
+
+    @property
+    def resolved_database_url(self) -> str:
+        return self.database_url or sqlite_url(self.db_path)
+
+    @property
+    def is_postgres(self) -> bool:
+        return self.resolved_database_url.startswith(("postgresql://", "postgresql+psycopg://"))
 
 
 settings = Settings.from_env()
