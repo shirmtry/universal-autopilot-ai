@@ -25,7 +25,7 @@ export default tseslint.config(
   },
   {
     // Provider modules intentionally export their consumer hook next to the component.
-    files: ["src/i18n.tsx", "src/hooks/telemetryContext.tsx"],
+    files: ["src/i18n.tsx", "src/hooks/telemetryContext.tsx", "src/hooks/v3Session.tsx"],
     rules: { "react-refresh/only-export-components": "off" },
   },
 );

@@ -1,0 +1,113 @@
+{
+  "scenario_id": "scn_v3_occluded_crossing",
+  "scenario_name": "V3 occluded crossing",
+  "description": "A static obstacle and a crossing pedestrian appear near a signalised four-way intersection, stressing sensor coverage and the independent safety monitor.",
+  "difficulty": "hard",
+  "environment": "urban",
+  "map_id": "four_way",
+  "vehicle_profile": "veh_sedan",
+  "traffic_configuration": {
+    "density": "medium",
+    "vehicles": [
+      {
+        "id": "t1",
+        "lane": "ns_sb_n",
+        "s": 80,
+        "speed_kmh": 34,
+        "profile": "veh_pickup"
+      },
+      {
+        "id": "t2",
+        "lane": "ns_sb_n",
+        "s": 15,
+        "speed_kmh": 28,
+        "profile": "veh_suv"
+      },
+      {
+        "id": "t3",
+        "lane": "ew_eb_w",
+        "s": 70,
+        "speed_kmh": 32,
+        "profile": "veh_ev"
+      }
+    ]
+  },
+  "weather_configuration": {
+    "condition": "clear",
+    "visibility": 0.9,
+    "friction": 0.95,
+    "ambient_lux": 9000
+  },
+  "initial_conditions": {
+    "ego_lane": "ew_eb_w",
+    "ego_s": 5.0,
+    "ego_speed_kmh": 30
+  },
+  "random_seed": 3003,
+  "time_limit": 60,
+  "expected_safety_properties": {
+    "max_collisions": 0,
+    "max_lane_violations": 4,
+    "min_route_completion_pct": 75,
+    "max_red_light_violations": 0,
+    "max_emergency_stops": 3,
+    "min_emergency_stops": 0,
+    "max_unsafe_interactions": 80
+  },
+  "evaluation_configuration": {
+    "fail_on_collision": true,
+    "fail_on_red_light_violation": true,
+    "require_sensors_healthy": false,
+    "measure_inference_latency": true
+  },
+  "sensor_configuration": {
+    "perception_mode": "ground_truth",
+    "camera": {
+      "enabled": true,
+      "range_m": 90,
+      "fov_deg": 100
+    },
+    "lidar": {
+      "enabled": true,
+      "range_m": 60
+    },
+    "failures": []
+  },
+  "scripted_events": [
+    {
+      "at_sim_time": 3.0,
+      "type": "spawn_obstacle",
+      "data": {
+        "id": "obs_v3_1",
+        "lane": "ew_eb_w",
+        "s": 55.0,
+        "size": [
+          1.4,
+          1.4
+        ]
+      }
+    },
+    {
+      "at_sim_time": 0.0,
+      "type": "spawn_pedestrian",
+      "data": {
+        "id": "ped_v3_1",
+        "start": [
+          45,
+          12
+        ],
+        "end": [
+          45,
+          -12
+        ],
+        "speed": 1.2
+      }
+    }
+  ],
+  "tags": [
+    "v3",
+    "v3-safety",
+    "occlusion",
+    "vru"
+  ]
+}

@@ -25,7 +25,7 @@ def test_system_status_and_simulator_inventory(app_client):
     body = status.json()
     assert body["backend"]["status"] == "ok"
     assert body["database"]["status"] == "ok"
-    assert body["counts"]["scenarios"] == 20
+    assert body["counts"]["scenarios"] >= 20
     assert body["counts"]["vehicle_profiles"] == 10
 
     simulators = client.get("/api/simulators").json()
@@ -80,7 +80,9 @@ def test_vehicle_crud_lifecycle(app_client):
 def test_scenario_library_and_spec(app_client):
     client, _, _ = app_client
     scenarios = client.get("/api/scenarios").json()
-    assert len(scenarios) == 20
+    assert len(scenarios) >= 20
+    ids = {scenario["scenario_id"] for scenario in scenarios}
+    assert {"scn_emergency_stop", "scn_dense_traffic", "scn_four_way"} <= ids
     assert all(scenario["scenario_id"] for scenario in scenarios)
 
     detail = client.get("/api/scenarios/scn_emergency_stop")

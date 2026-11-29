@@ -35,6 +35,10 @@ from backend.app.core.ws import ConnectionManager
 from backend.app.services.simulation_service import SimulationService
 from backend.app.services.system_service import SAFETY_BOUNDARY
 from backend.app.storage.database import create_database
+from backend.app.v3 import router as v3_router
+from backend.app.v3 import ws as v3_ws
+from backend.app.v3.orchestrator import V3SessionService
+from backend.app.v3.streams import V3StreamManager
 
 logger = logging.getLogger("app.main")
 
@@ -54,18 +58,25 @@ async def lifespan(app: FastAPI):
     db = create_database(settings)
     manager = ConnectionManager(max_queue=settings.websocket_max_queue)
     await manager.start()
+    v3_streams = V3StreamManager(max_queue=settings.websocket_max_queue)
+    await v3_streams.start()
     simulation_service = SimulationService(db, settings, broadcaster=manager.publish_threadsafe)
+    v3_service = V3SessionService(settings, stream_manager=v3_streams)
     app.state.settings = settings
     app.state.db = db
     app.state.ws_manager = manager
     app.state.simulation = simulation_service
+    app.state.v3_streams = v3_streams
+    app.state.v3 = v3_service
     app.state.started_at = time.time()
     logger.info("backend_started", extra={"version": settings.version, "db": str(settings.db_path)})
     try:
         yield
     finally:
+        app.state.v3.shutdown()
         app.state.simulation.shutdown()
         await manager.stop()
+        await v3_streams.stop()
         db.close()
         logger.info("backend_stopped")
 
@@ -102,7 +113,9 @@ def create_app() -> FastAPI:
         settings_api,
     ):
         app.include_router(module.router, prefix="/api")
+    app.include_router(v3_router.router, prefix="/api")
     app.include_router(ws.router)
+    app.include_router(v3_ws.router)
 
     @app.get("/", include_in_schema=False)
     def root():
@@ -113,6 +126,12 @@ def create_app() -> FastAPI:
                 "api": "/api/health",
                 "docs": "/docs",
                 "websocket": "/ws/telemetry",
+                "v3_api": "/api/v3/status",
+                "v3_streams": [
+                    "/ws/v3/simulation/{session_id}",
+                    "/ws/v3/sensors/{session_id}",
+                    "/ws/v3/telemetry/{session_id}",
+                ],
                 "safety_boundary": SAFETY_BOUNDARY,
             }
         )

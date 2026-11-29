@@ -20,16 +20,28 @@ sys.path.insert(0, str(REPO_ROOT))
 
 from backend.app.core.config import Settings  # noqa: E402
 from backend.app.services.evidence_integrity import MANIFEST_NAME, verify_evidence  # noqa: E402
+from backend.app.v3.evidence import SCHEMA as V3_SCHEMA  # noqa: E402
+from backend.app.v3.evidence import verify_v3_evidence  # noqa: E402
+
+
+def _verify_package(run_dir: Path) -> dict:
+    try:
+        schema = json.loads((run_dir / MANIFEST_NAME).read_text(encoding="utf-8")).get("schema")
+    except (json.JSONDecodeError, OSError):
+        schema = None
+    if schema == V3_SCHEMA:
+        return verify_v3_evidence(run_dir)
+    return verify_evidence(run_dir)
 
 
 def _verify_directory(directory: Path) -> int:
-    run_dirs = sorted(path.parent for path in directory.glob(f"*/{MANIFEST_NAME}"))
+    run_dirs = sorted({path.parent for path in directory.rglob(MANIFEST_NAME)})
     if not run_dirs:
         print(f"no evidence packages with {MANIFEST_NAME} found under {directory}")
         return 2
     failures = 0
     for run_dir in run_dirs:
-        result = verify_evidence(run_dir)
+        result = _verify_package(run_dir)
         status = "PASS" if result["valid"] else "FAIL"
         print(f"[{status}] {run_dir}")
         if not result["valid"]:

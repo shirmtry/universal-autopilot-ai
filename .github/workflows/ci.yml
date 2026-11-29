@@ -37,6 +37,34 @@ jobs:
       - name: Run backend test suite
         run: python -m pytest backend/tests -q
 
+  v3:
+    name: V3 simulation, evidence and adapters
+    runs-on: ubuntu-latest
+    env:
+      UAA_ENV: test
+      UAA_ENABLE_CARLA_PROBE: "false"
+      UAA_LOG_LEVEL: WARNING
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+          cache-dependency-path: |
+            backend/requirements.txt
+            requirements-dev.txt
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -r requirements-dev.txt
+      - name: V3 sensor, perception, safety and API tests
+        run: |
+          python -m pytest backend/tests/test_v3_*.py \
+            backend/tests/test_carla_v3_adapter.py \
+            backend/tests/test_sumo_v3_adapter.py -q
+      - name: V3 end-to-end smoke (local session, evidence, tamper check)
+        run: python scripts/v3_smoke.py
+
   migrations:
     name: Database migrations
     runs-on: ubuntu-latest

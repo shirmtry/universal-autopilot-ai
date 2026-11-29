@@ -147,6 +147,9 @@ def verify_evidence(run_dir: Path) -> dict:
 
     for entry in manifest.get("files", []):
         name = entry.get("path", "")
+        if not name:
+            result["errors"].append("manifest entry without a file path")
+            continue
         path = run_dir / name
         exists = path.exists()
         actual_hash = sha256_file(path) if exists else None

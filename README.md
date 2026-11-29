@@ -23,20 +23,21 @@ world — with every result explicitly labelled as simulation evidence.
 ## Contents
 
 1. [What works](#what-works)
-2. [Quick start](#quick-start)
-3. [Architecture](#architecture)
-4. [Simulation module](#simulation-module)
-5. [AI pipeline](#ai-pipeline)
-6. [Safety monitor](#safety-monitor)
-7. [Scenario library](#scenario-library)
-8. [Vehicle profiles](#vehicle-profiles)
-9. [Evaluation and evidence](#evaluation-and-evidence)
-10. [REST and WebSocket API](#rest-and-websocket-api)
-11. [Dashboard](#dashboard)
-12. [Testing](#testing)
-13. [Configuration](#configuration)
-14. [Repository layout](#repository-layout)
-15. [Safety statement](#safety-statement)
+2. [V3: 3D simulation, sensors and fusion](#v3-3d-simulation-sensors-and-fusion)
+3. [Quick start](#quick-start)
+4. [Architecture](#architecture)
+5. [Simulation module](#simulation-module)
+6. [AI pipeline](#ai-pipeline)
+7. [Safety monitor](#safety-monitor)
+8. [Scenario library](#scenario-library)
+9. [Vehicle profiles](#vehicle-profiles)
+10. [Evaluation and evidence](#evaluation-and-evidence)
+11. [REST and WebSocket API](#rest-and-websocket-api)
+12. [Dashboard](#dashboard)
+13. [Testing](#testing)
+14. [Configuration](#configuration)
+15. [Repository layout](#repository-layout)
+16. [Safety statement](#safety-statement)
 
 ---
 
@@ -45,7 +46,8 @@ world — with every result explicitly labelled as simulation evidence.
 - Deterministic local simulator: roads, lanes, intersections, roundabout, traffic,
   pedestrians, obstacles, traffic lights, weather and sensor degradation.
 - 10 virtual vehicle profiles with a dashboard editor and validated specifications.
-- 20 required scenarios across easy / medium / hard difficulty.
+- 23 required scenarios across easy / medium / hard difficulty (20 V2 baseline plus 3 V3
+  sensor, tracking and safety scenarios).
 - Perception (ground-truth and explicitly labelled demo mode), multi-object tracking,
   trajectory prediction with uncertainty, rule-based planning, PID + pure-pursuit control.
 - An **independent** safety monitor that consumes raw simulator state, not planner
@@ -59,14 +61,39 @@ world — with every result explicitly labelled as simulation evidence.
   failure taxonomy and baseline comparison; see [docs/BENCHMARKING.md](docs/BENCHMARKING.md).
 - FastAPI REST API, WebSocket telemetry, SQLite WAL persistence with Alembic migrations
   and an optional PostgreSQL backend; see [docs/DATABASE.md](docs/DATABASE.md).
-- React 18 + TypeScript dashboard with nine routes and English/Vietnamese UI.
-- 110 automated backend tests (plus opt-in CARLA, SUMO and PostgreSQL integration tests),
-  28 Vitest/RTL unit tests and 15 Playwright browser scenarios.
-- CI workflows for backend tests, migrations, evidence integrity, frontend unit tests and
-  browser E2E, Docker Compose config, and library validation.
+- React 18 + TypeScript dashboard with fourteen routes (nine V2 plus five V3) and
+  English/Vietnamese UI.
+- 190 automated backend tests (plus opt-in CARLA, SUMO and PostgreSQL integration tests),
+  33 Vitest/RTL unit tests and 21 Playwright browser scenarios.
+- CI workflows for backend tests, V3 simulation/evidence smoke tests, migrations, evidence
+  integrity, frontend unit tests and browser E2E, Docker Compose config, and library
+  validation.
 
 CARLA and SUMO are **optional adapters that only detect availability**. They are never
-started by this project and their absence does not affect any feature.
+started by this project and their absence does not affect any feature. On the current host
+the V3 hardware gate reports **live CARLA as `BLOCKED_BY_HARDWARE`** and SUMO as
+`NOT_INSTALLED`; see [docs/v3/environment_report.json](docs/v3/environment_report.json).
+
+## V3: 3D simulation, sensors and fusion
+
+V3 on branch `feature/v3-carla-integration` adds a sensor→perception→tracking→fusion lane,
+a 3D dashboard, a `V3_EVIDENCE` package with tamper detection and a multi-seed
+`V3_BENCHMARK`, without changing V2 routes or behaviour.
+
+- **Live backend:** the local simulator, LiDAR-only. LiDAR points are synthesized from
+  actor geometry and labelled `local_simulation`; the camera is `NOT_INSTALLED` and the
+  dashboard shows an explicit "Camera feed unavailable" panel, never a fake image.
+- **Not live:** CARLA 1.0 (`BLOCKED_BY_HARDWARE`), SUMO (`NOT_INSTALLED`), trained
+  perception models (`DEMONSTRATION` / `NOT_INSTALLED`). Ground truth is used only for
+  evaluation and labelled 3D boxes, never as detector input.
+- **Pages:** `/simulator/3d`, `/simulator/lidar`, `/simulator/fusion`, `/simulator/camera`,
+  `/system-health`.
+- **API:** `/api/v3/*` and `/ws/v3/{simulation,sensors,telemetry}/{session_id}`.
+- **Verification:** `python scripts/v3_smoke.py` runs a local session, verifies the
+  evidence package and proves a tampered copy is rejected.
+
+Full documentation: [docs/v3/README.md](docs/v3/README.md) — architecture, sensors, CARLA,
+SUMO, benchmark, evidence, safety, dashboard and limitations.
 
 ## Quick start
 
@@ -308,7 +335,9 @@ weather and latency data.
 ## Dashboard
 
 Routes: `/dashboard`, `/simulator`, `/vehicles`, `/ai-lab`, `/scenarios`, `/analytics`,
-`/benchmarks`, `/test-reports`, `/settings`.
+`/benchmarks`, `/test-reports`, `/settings`, plus the V3 routes
+`/simulator/3d`, `/simulator/lidar`, `/simulator/fusion`, `/simulator/camera` and
+`/system-health`.
 
 - Dark professional lab theme with cyan/blue accents, responsive down to mobile.
 - All data comes from the API; there are no mock metrics in the UI.
@@ -335,16 +364,22 @@ cd frontend && npm run lint && npm run build
 
 # Evidence validator: generates a run in a temp dir and verifies the package
 backend/.venv/Scripts/python scripts/verify_evidence.py --self-test
+
+# V3 smoke: local LiDAR session -> evidence package -> tamper rejection
+backend/.venv/Scripts/python scripts/v3_smoke.py
 ```
 
 Test modules cover geometry, dynamics, tracking, prediction, library validation, every
 safety rule (including fabricated fault snapshots), deterministic telemetry hashes, the
 HTTP contract, evidence generation/verification, JSON/CSV exports, reproducibility,
 migrations (fresh, legacy V1/V2, downgrade, FK cascades, concurrency), optional adapter
-honesty and live session control. The browser suite exercises all nine routes plus
-scenarios, simulator, benchmarks and evidence verification. CI runs the same commands
-without CARLA, SUMO, ROS 2 or a GPU; live adapter tests are skipped unless explicitly
-enabled. Details: [docs/TESTING.md](docs/TESTING.md).
+honesty, live session control, V3 sensor decoding/synchronization, LiDAR-only perception,
+fusion fixtures, safety rules, V3 evidence tamper detection and the V3 benchmark. The
+browser suite exercises all fourteen routes plus scenarios, simulator, benchmarks, V3
+live session rendering and evidence verification. CI runs the same commands without
+CARLA, SUMO, ROS 2 or a GPU; live adapter tests are skipped unless explicitly enabled and
+are never counted as passes. Details: [docs/TESTING.md](docs/TESTING.md) and
+[docs/v3/README.md](docs/v3/README.md).
 
 ## Configuration
 

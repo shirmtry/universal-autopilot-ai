@@ -110,3 +110,17 @@ def test_schema_validator_flags_missing_and_wrong_types():
 
     bad_bool_seed = dict(valid_document, random_seed=True)
     assert any("random_seed" in error for error in validate_evidence_document(bad_bool_seed))
+
+
+def test_manifest_entry_without_path_is_reported(app_client):
+    client, _, tmp_path = app_client
+    run_id = _run(client)
+    run_dir = tmp_path / "reports" / run_id
+    manifest_path = run_dir / MANIFEST_NAME
+    manifest = json.loads(manifest_path.read_text(encoding="utf-8"))
+    manifest["files"].append({"sha256": "0" * 64, "role": "evidence", "size_bytes": 0})
+    manifest_path.write_text(json.dumps(manifest), encoding="utf-8")
+
+    result = verify_evidence(run_dir)
+    assert result["valid"] is False
+    assert "manifest entry without a file path" in result["errors"]

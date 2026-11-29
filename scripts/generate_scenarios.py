@@ -1,4 +1,4 @@
-"""Generate the deterministic scenario library (20 scenarios)."""
+"""Generate the 20 V2 baseline scenarios (V3 sensor scenarios are maintained by hand)."""
 
 from __future__ import annotations
 
