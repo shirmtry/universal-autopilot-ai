@@ -139,13 +139,7 @@ def _aggregate_scenario(scenario: dict, seed_results: list[dict]) -> dict:
         "inference_latency_ms",
     )
     metrics = {
-        key: _summary(
-            [
-                float(result[key])
-                for result in completed
-                if result.get(key) is not None
-            ]
-        )
+        key: _summary([float(result[key]) for result in completed if result.get(key) is not None])
         for key in metric_keys
     }
     v3_keys = ("clusters_mean", "precision_mean", "recall_mean", "mean_error_m", "safety_events")
@@ -259,7 +253,9 @@ def list_v3_benchmarks(settings: Settings, limit: int = 50) -> list[dict]:
     if not directory.is_dir():
         return []
     entries = []
-    for path in sorted(directory.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True):
+    for path in sorted(
+        directory.glob("*.json"), key=lambda item: item.stat().st_mtime, reverse=True
+    ):
         if len(entries) >= limit:
             break
         try:

@@ -39,6 +39,14 @@ backend/.venv/Scripts/python -m pytest backend/tests -q
 | `test_migrations.py` | Fresh head, downgrade/upgrade round trip, legacy V1/V2 stamping, orphan cleanup, FK rejection and cascades, concurrent writes, backend selection |
 | `test_adapters.py` | CARLA/SUMO detection honesty with fixtures; live tests skipped unless opt-in |
 | `test_postgres_integration.py` | Opt-in PostgreSQL integration; skipped when `UAA_TEST_POSTGRES_URL` is unset |
+| `test_carla_v3_adapter.py` | CARLA 1.0 fixture adapter: version gate, sync settings, spawning, sensor queues, cleanup, no real-vehicle path |
+| `test_sumo_v3_adapter.py` | SUMO adapter offline fixture and honest-unavailable paths |
+| `test_v3_sensors.py` | CARLA buffer decoders, filters, downsampling, dataset budget, synchronizer states |
+| `test_v3_pipeline.py` | Synthetic LiDAR, clustering, tracking, evaluation, LiDAR dropout/recovery |
+| `test_v3_perception.py` | Clusterer/tracker units and fusion fixtures (`fused`, `camera_only`, `lidar_only`) |
+| `test_v3_safety.py` | Every V3 safety rule, warning vs critical latch, emergency-stop latency |
+| `test_v3_evidence.py` | `V3_EVIDENCE` happy path, tamper/missing-file/schema rejection |
+| `test_v3_api.py` | `/api/v3` status, models, scenarios/groups, session lifecycle, frames, fusion, safety, evidence, benchmarks |
 
 ## Frontend checks
 
@@ -59,6 +67,7 @@ npm run build      # tsc --noEmit + Vite production build
 | `src/components/ErrorBoundary.test.tsx` | Fallback rendering and recovery |
 | `src/components/ui.test.tsx` | Status badges, empty states, stats |
 | `src/pages/Scenarios.test.tsx` | Card rendering, search filter, difficulty filter |
+| `src/pages/SimulatorCamera.test.tsx` | Camera page shows "Camera feed unavailable", `NOT_INSTALLED`, honesty constraints and no `<img>` |
 
 ### Browser E2E (Playwright)
 
@@ -79,6 +88,7 @@ npm run test:e2e
 | `e2e/scenarios.spec.ts` | Run a scenario from the library, follow the evidence link; benchmark selection guard |
 | `e2e/simulator.spec.ts` | Live session start, WebSocket connected state, RUNNING → STOPPED status |
 | `e2e/reports.spec.ts` | Headless run appears in reports; "Verify integrity" returns Evidence valid; missing-run URL stays usable |
+| `e2e/v3-session.spec.ts` | Starts a local V3 session, renders the 3D scene and LiDAR canvas, checks `local_simulation` / `lidar_only` frame and no page errors |
 
 Failure screenshots, traces and the isolated database are written under
 `frontend/.e2e/` (git-ignored) and uploaded as CI artifacts on failure.
@@ -96,11 +106,26 @@ backend/.venv/Scripts/python scripts/verify_evidence.py --self-test   # temp run
 Exit code `0` means every package is valid; `1` means at least one failed; `2` means no
 packages were found. The CI evidence job runs both the unit tests and `--self-test`.
 
+## V3 smoke test
+
+`scripts/v3_smoke.py` drives the V3 API end to end in a temporary environment: local
+LiDAR-only session, frame/source checks, evidence package written and verified, then a
+tampered copy must be rejected. It contacts no CARLA or SUMO server.
+
+```bash
+backend/.venv/Scripts/python scripts/v3_smoke.py
+```
+
+Exit code `0` means all checks passed (currently 11/11); the JSON summary lists each
+check by name.
+
 ## CI
 
 `.github/workflows/ci.yml`:
 
 - **backend**: Python 3.12, runtime + dev requirements, full pytest suite;
+- **v3**: V3 sensor/perception/API/evidence tests plus `scripts/v3_smoke.py`
+  (local session → verified evidence → tamper rejection);
 - **migrations**: migration tests plus a fresh Alembic CLI upgrade to head `0003`;
 - **evidence**: evidence-integrity tests plus a generated package verification;
 - **frontend**: Node 20, `npm ci`, lint, Vitest unit tests, typecheck + build;

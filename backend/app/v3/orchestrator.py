@@ -308,9 +308,7 @@ class V3SessionService:
     def _prune(self) -> None:
         if len(self._sessions) <= MAX_SESSIONS:
             return
-        finished = [
-            sid for sid, session in self._sessions.items() if session.status in TERMINAL
-        ]
+        finished = [sid for sid, session in self._sessions.items() if session.status in TERMINAL]
         for session_id in finished[: len(self._sessions) - MAX_SESSIONS]:
             self._sessions.pop(session_id, None)
 
@@ -532,9 +530,7 @@ class V3SessionService:
                 summary_error = str(exc)
             status = self._resolve_status(session)
             session.status = status
-            session.done_reason = (
-                session.runtime.done_reason if session.runtime.done else None
-            )
+            session.done_reason = session.runtime.done_reason if session.runtime.done else None
             session.summary = summary
             if summary_error:
                 session.error = session.error or summary_error

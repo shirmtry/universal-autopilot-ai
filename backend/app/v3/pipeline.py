@@ -76,9 +76,7 @@ def synthesize_lidar_points(
         cos_a, sin_a = math.cos(heading), math.sin(heading)
         length = half_length * 2.0
         steps = max(2, math.ceil(length))
-        long_samples = [
-            -half_length + length * index / steps for index in range(steps + 1)
-        ]
+        long_samples = [-half_length + length * index / steps for index in range(steps + 1)]
         samples: list[tuple[float, float]] = [
             (u, v) for u in long_samples for v in (-half_width, half_width)
         ]
@@ -189,9 +187,7 @@ class V3PerceptionPipeline:
                 "usable": False,
                 "reason": "LiDAR sensor reported unhealthy; no frame was produced.",
             }
-        clusters = self.lidar.detect(
-            observation, points, source=source, ground_z=GROUND_Z_EGO
-        )
+        clusters = self.lidar.detect(observation, points, source=source, ground_z=GROUND_Z_EGO)
         tracks = self.tracker.update(clusters, dt)
         detections = self.camera.detect()
         fusion = fuse_objects(
@@ -202,9 +198,7 @@ class V3PerceptionPipeline:
             calibration_id=self.calibration_id,
             source=source,
         )
-        evaluation = evaluate_against_truth(
-            fusion["objects"], ground_truth_positions(ego, actors)
-        )
+        evaluation = evaluate_against_truth(fusion["objects"], ground_truth_positions(ego, actors))
         return {
             "points": points,
             "stream_points": downsample_points(points, MAX_STREAM_POINTS),

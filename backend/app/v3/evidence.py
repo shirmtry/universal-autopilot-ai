@@ -112,7 +112,9 @@ def verify_v3_evidence(run_dir: Path) -> dict:
         if required not in {entry["name"] for entry in manifest.get("files", [])}:
             result["schema_errors"].append(f"required file missing from manifest: {required}")
     manifest_files = manifest.get("files", [])
-    recomputed = _sha256(json.dumps(sorted(manifest_files, key=lambda e: e["name"]), sort_keys=True).encode("utf-8"))
+    recomputed = _sha256(
+        json.dumps(sorted(manifest_files, key=lambda e: e["name"]), sort_keys=True).encode("utf-8")
+    )
     if manifest.get("manifest_sha256") != recomputed:
         result["errors"].append("manifest self-checksum mismatch")
     checksums_path = run_dir / "checksums.json"
