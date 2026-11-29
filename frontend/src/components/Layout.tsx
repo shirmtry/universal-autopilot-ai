@@ -1,0 +1,152 @@
+import { useState } from "react";
+import { NavLink, Outlet, useLocation } from "react-router-dom";
+import { useI18n } from "../i18n";
+import { useTelemetryContext } from "../hooks/telemetryContext";
+import { StatusBadge } from "./ui";
+
+type IconName = "dashboard" | "simulator" | "vehicles" | "ailab" | "scenarios" | "analytics" | "reports" | "settings";
+
+const ICON_PATHS: Record<IconName, string[]> = {
+  dashboard: ["M4 4h7v7H4z", "M13 4h7v4h-7z", "M13 10h7v10h-7z", "M4 13h7v7H4z"],
+  simulator: ["M12 3a9 9 0 1 0 9 9", "M12 7v5l3 2", "M16 2l2 2-2 2", "M20 2v4h-4"],
+  vehicles: ["M3 15l1.6-5.2A2 2 0 0 1 6.5 8.4h11a2 2 0 0 1 1.9 1.4L21 15", "M3 15h18v4h-2", "M5 19H3v-4", "M7 19h10", "M6.5 11h11"],
+  ailab: ["M9 3h6v3h-6z", "M7 9h10v6H7z", "M5 12H3", "M21 12h-2", "M5 15v3", "M19 15v3", "M9 18h6"],
+  scenarios: ["M5 4h14v16H5z", "M9 8h6", "M9 12h6", "M9 16h4"],
+  analytics: ["M4 20V10", "M10 20V4", "M16 20v-7", "M22 20V7"],
+  reports: ["M6 3h9l4 4v14H6z", "M14 3v5h5", "M9 13h7", "M9 17h5"],
+  settings: ["M12 8.5a3.5 3.5 0 1 0 0 7 3.5 3.5 0 0 0 0-7z", "M19 12a7 7 0 0 0-.1-1.2l2-1.5-2-3.4-2.2 1a7 7 0 0 0-2-1.2L14.4 3h-4l-.4 2.7a7 7 0 0 0-2 1.2l-2.2-1-2 3.4 2 1.5A7 7 0 0 0 5 12c0 .4 0 .8.1 1.2l-2 1.5 2 3.4 2.2-1a7 7 0 0 0 2 1.2l.4 2.7h4l.4-2.7a7 7 0 0 0 2-1.2l2.2 1 2-3.4-2-1.5c.1-.4.1-.8.1-1.2z"],
+};
+
+function Icon({ name }: { name: IconName }) {
+  return (
+    <svg className="nav-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.6"
+      strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {ICON_PATHS[name].map((path) => (
+        <path key={path} d={path} />
+      ))}
+    </svg>
+  );
+}
+
+const NAV_GROUPS: Array<{ key: string; items: Array<{ to: string; key: string; icon: IconName }> }> = [
+  {
+    key: "nav.groupOperations",
+    items: [
+      { to: "/dashboard", key: "nav.dashboard", icon: "dashboard" },
+      { to: "/simulator", key: "nav.simulator", icon: "simulator" },
+      { to: "/scenarios", key: "nav.scenarios", icon: "scenarios" },
+      { to: "/analytics", key: "nav.analytics", icon: "analytics" },
+      { to: "/test-reports", key: "nav.reports", icon: "reports" },
+    ],
+  },
+  {
+    key: "nav.groupResearch",
+    items: [
+      { to: "/vehicles", key: "nav.vehicles", icon: "vehicles" },
+      { to: "/ai-lab", key: "nav.ailab", icon: "ailab" },
+      { to: "/settings", key: "nav.settings", icon: "settings" },
+    ],
+  },
+];
+
+const PAGE_KEYS: Record<string, string> = {
+  "/dashboard": "nav.dashboard",
+  "/simulator": "nav.simulator",
+  "/vehicles": "nav.vehicles",
+  "/ai-lab": "nav.ailab",
+  "/scenarios": "nav.scenarios",
+  "/analytics": "nav.analytics",
+  "/test-reports": "nav.reports",
+  "/settings": "nav.settings",
+};
+
+export function Layout() {
+  const { t, lang, setLang } = useI18n();
+  const { session, connected } = useTelemetryContext();
+  const location = useLocation();
+  const [navOpen, setNavOpen] = useState(false);
+  const pageKey = PAGE_KEYS[location.pathname] ?? "nav.dashboard";
+
+  return (
+    <div className={`shell ${navOpen ? "nav-open" : ""}`}>
+      <aside className="sidebar">
+        <div className="brand">
+          <span className="brand-mark" aria-hidden="true">
+            <span />
+            <span />
+            <span />
+          </span>
+          <span className="brand-text">
+            <strong>{t("app.name")}</strong>
+            <small>{t("app.tagline")}</small>
+          </span>
+        </div>
+
+        <nav className="nav">
+          {NAV_GROUPS.map((group) => (
+            <div className="nav-group" key={group.key}>
+              <span className="nav-group-label">{t(group.key)}</span>
+              {group.items.map((item) => (
+                <NavLink
+                  key={item.to}
+                  to={item.to}
+                  className={({ isActive }) => `nav-link ${isActive ? "active" : ""}`}
+                  onClick={() => setNavOpen(false)}
+                >
+                  <Icon name={item.icon} />
+                  {t(item.key)}
+                </NavLink>
+              ))}
+            </div>
+          ))}
+        </nav>
+
+        <div className="sidebar-foot">
+          <div className="boundary-note">
+            <span className="boundary-pill">{t("app.boundary")}</span>
+            <p>
+              No CAN, OBD-II, ECU or ROS 2 control interfaces. Simulator results are not proof of
+              real-world safety.
+            </p>
+          </div>
+        </div>
+      </aside>
+
+      <div className="main">
+        <header className="topbar">
+          <button type="button" className="hamburger" onClick={() => setNavOpen((open) => !open)} aria-label="Toggle navigation">
+            <span />
+            <span />
+            <span />
+          </button>
+          <div className="crumb">
+            <span className="crumb-root">{t("app.name")}</span>
+            <span className="crumb-sep">/</span>
+            <span className="crumb-page">{t(pageKey)}</span>
+          </div>
+          <div className="topbar-right">
+            <span className={`ws-pill ${connected ? "ws-on" : "ws-off"}`} title={connected ? t("topbar.connected") : t("topbar.disconnected")}>
+              <span className="ws-dot" />
+              {connected ? t("topbar.connected") : t("topbar.disconnected")}
+            </span>
+            <StatusBadge status={session?.status ?? "idle"} />
+            {session?.run_id && <code className="run-chip">{session.run_id}</code>}
+            <div className="lang-switch" role="group" aria-label={t("topbar.language")}>
+              <button type="button" className={lang === "en" ? "active" : ""} onClick={() => setLang("en")}>EN</button>
+              <button type="button" className={lang === "vi" ? "active" : ""} onClick={() => setLang("vi")}>VI</button>
+            </div>
+          </div>
+        </header>
+
+        <main className="content">
+          <Outlet />
+        </main>
+
+        <footer className="app-footer">
+          <span>{t("app.name")} · v0.1.0 · Simulation-only research platform</span>
+          <span>{t("topbar.language")}: {lang.toUpperCase()} · Local deterministic simulator</span>
+        </footer>
+      </div>
+    </div>
+  );
+}
