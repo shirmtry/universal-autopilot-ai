@@ -1,0 +1,66 @@
+# Reproducible local stack. Simulation-only: no real vehicle interfaces.
+#
+# SQLite (default):
+#   docker compose up --build
+#   open http://127.0.0.1:8000
+#
+# PostgreSQL variant (opt-in profile):
+#   POSTGRES_PASSWORD=change-me docker compose --profile postgres up --build
+#   open http://127.0.0.1:8001
+# The default password below is for local development only; override it.
+
+services:
+  app:
+    build: .
+    image: universal-autopilot-ai:0.2.0
+    ports:
+      - "8000:8000"
+    environment:
+      UAA_ENV: production
+      UAA_DB_PATH: /data/autopilot.db
+      UAA_REPORTS_DIR: /data/reports
+      UAA_CORS_ORIGINS: http://localhost:8000,http://127.0.0.1:8000
+      UAA_ENABLE_CARLA_PROBE: "false"
+    volumes:
+      - uaa-data:/data
+    restart: unless-stopped
+
+  postgres:
+    image: postgres:16-alpine
+    profiles: ["postgres"]
+    environment:
+      POSTGRES_USER: uaa
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-uaa_local_only}
+      POSTGRES_DB: autopilot
+    volumes:
+      - uaa-pg-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U uaa -d autopilot"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+    restart: unless-stopped
+
+  app-postgres:
+    build: .
+    image: universal-autopilot-ai:0.2.0
+    profiles: ["postgres"]
+    ports:
+      - "8001:8000"
+    environment:
+      UAA_ENV: production
+      UAA_DATABASE_URL: postgresql://uaa:${POSTGRES_PASSWORD:-uaa_local_only}@postgres:5432/autopilot
+      UAA_REPORTS_DIR: /data/reports
+      UAA_CORS_ORIGINS: http://localhost:8001,http://127.0.0.1:8001
+      UAA_ENABLE_CARLA_PROBE: "false"
+    volumes:
+      - uaa-pg-reports:/data/reports
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: unless-stopped
+
+volumes:
+  uaa-data:
+  uaa-pg-data:
+  uaa-pg-reports:
