@@ -1,0 +1,57 @@
+name: External simulators (optional)
+
+# CARLA and SUMO are optional, simulation-only adapters. Their live tests need a
+# real simulator server/binary, so they run only on self-hosted runners that an
+# operator explicitly enables with repository variables:
+#   CARLA_RUNNER_ENABLED = true   (runner labels: self-hosted, carla)
+#   SUMO_RUNNER_ENABLED  = true   (runner labels: self-hosted, sumo)
+# Without those variables both jobs are skipped, which is the honest default.
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 3 * * 0"
+
+permissions:
+  contents: read
+
+jobs:
+  carla-live:
+    name: CARLA live detection
+    if: vars.CARLA_RUNNER_ENABLED == 'true'
+    runs-on: [self-hosted, carla]
+    timeout-minutes: 30
+    env:
+      UAA_TEST_CARLA: "1"
+      UAA_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -r requirements-dev.txt
+      - name: Run CARLA adapter tests
+        run: python -m pytest backend/tests/test_adapters.py -q
+
+  sumo-live:
+    name: SUMO live detection
+    if: vars.SUMO_RUNNER_ENABLED == 'true'
+    runs-on: [self-hosted, sumo]
+    timeout-minutes: 30
+    env:
+      UAA_TEST_SUMO: "1"
+      UAA_ENV: test
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements.txt -r requirements-dev.txt
+      - name: Run SUMO adapter tests
+        run: python -m pytest backend/tests/test_adapters.py -q

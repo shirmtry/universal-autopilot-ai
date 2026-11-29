@@ -1,3 +1,4 @@
+import { existsSync } from "node:fs";
 import path from "node:path";
 import { fileURLToPath } from "node:url";
 import { defineConfig } from "@playwright/test";
@@ -8,10 +9,11 @@ const runStamp = new Date().toISOString().replace(/[:.]/g, "-");
 const e2eDir = path.join(here, ".e2e");
 const frontendPort = Number(process.env.PLAYWRIGHT_FRONTEND_PORT ?? 5174);
 const backendPort = Number(process.env.PLAYWRIGHT_BACKEND_PORT ?? 8101);
-const python =
+const venvPython =
   process.platform === "win32"
     ? path.join(repoRoot, "backend", ".venv", "Scripts", "python.exe")
     : path.join(repoRoot, "backend", ".venv", "bin", "python");
+const python = process.env.UAA_PYTHON ?? (existsSync(venvPython) ? venvPython : "python");
 
 const frontendUrl = `http://127.0.0.1:${frontendPort}`;
 const backendUrl = `http://127.0.0.1:${backendPort}`;
