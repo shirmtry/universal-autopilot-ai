@@ -14,6 +14,7 @@ from backend.app.v3.contracts import (
     CameraIntrinsics,
     SensorType,
     SourceKind,
+    SyncState,
 )
 from backend.app.v3.perception import (
     CameraPerception,
@@ -118,6 +119,7 @@ class V3PerceptionPipeline:
         self.sync = SensorSynchronizer(SyncConfig(require_camera=False))
         self.intrinsics = CameraIntrinsics.from_fov(640, 360, 90.0)
         self.calibration_id = CALIBRATION_ID
+        self.lidar_down = False
 
     def describe(self) -> dict:
         return {
@@ -142,6 +144,7 @@ class V3PerceptionPipeline:
     def reset(self) -> None:
         self.tracker.reset()
         self.sync.reset()
+        self.lidar_down = False
 
     def process(
         self,
@@ -153,7 +156,19 @@ class V3PerceptionPipeline:
     ) -> dict:
         ego = frame["ego"]
         actors = frame["actors"]
-        points = synthesize_lidar_points(ego, actors, max_range_m=self.lidar.max_range_m)
+        lidar_health = frame.get("sensor_health", {}).get("lidar", {})
+        lidar_healthy = bool(lidar_health.get("healthy", True))
+        if lidar_healthy and self.lidar_down:
+            self.sync.reconnect("lidar")
+            self.lidar_down = False
+        elif not lidar_healthy and not self.lidar_down:
+            self.sync.mark_disconnected("lidar")
+            self.lidar_down = True
+
+        if lidar_healthy:
+            points = synthesize_lidar_points(ego, actors, max_range_m=self.lidar.max_range_m)
+        else:
+            points = []
         observation = make_observation(
             sensor_id=LIDAR_SENSOR_ID,
             sensor_type=SensorType.LIDAR,
@@ -163,7 +178,17 @@ class V3PerceptionPipeline:
             source=source,
             point_count=len(points),
         )
-        sync_result = self.sync.push(observation)
+        if lidar_healthy:
+            sync_result = self.sync.push(observation)
+        else:
+            sync_result = {
+                "accepted": False,
+                "frame_id": frame_id,
+                "state": SyncState.MISSING_LIDAR.value,
+                "pair": None,
+                "usable": False,
+                "reason": "LiDAR sensor reported unhealthy; no frame was produced.",
+            }
         clusters = self.lidar.detect(
             observation, points, source=source, ground_z=GROUND_Z_EGO
         )

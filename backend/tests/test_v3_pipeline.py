@@ -99,3 +99,22 @@ def test_empty_scene_reports_no_objects():
     assert result["clusters"] == []
     assert result["fusion"]["objects"] == []
     assert result["evaluation"]["truth_count"] == 0
+
+
+def test_lidar_dropout_is_reported_and_recovers():
+    pipeline = V3PerceptionPipeline()
+    pipeline.process(_frame(), frame_id=5, dt=0.1)
+
+    dropped = _frame()
+    dropped["sensor_health"] = {"lidar": {"enabled": True, "healthy": False}}
+    result = pipeline.process(dropped, frame_id=6, dt=0.1)
+
+    assert result["sync"]["state"] == "missing_lidar"
+    assert result["sync"]["usable"] is False
+    assert result["points"] == []
+    assert result["clusters"] == []
+    assert result["sensor_health"]["lidar"]["healthy"] is False
+
+    recovered = pipeline.process(_frame(), frame_id=7, dt=0.1)
+    assert recovered["sync"]["state"] == SyncState.SINGLE_SENSOR.value
+    assert recovered["sensor_health"]["lidar"]["healthy"] is True
