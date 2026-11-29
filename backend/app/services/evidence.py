@@ -8,10 +8,14 @@ from pathlib import Path
 
 from backend.app.core.config import Settings
 from backend.app.core.ids import new_id, now_iso
+from backend.app.core.version import APP_VERSION, source_version
+from backend.app.services.evidence_integrity import (
+    EVIDENCE_SCHEMA_VERSION,
+    MANIFEST_NAME,
+    write_manifest,
+)
 from backend.app.storage import repositories as repo
 from backend.app.storage.database import Database
-
-APP_VERSION = "0.1.0"
 
 
 def _write_csv(path: Path, header: list[str], rows: list[list]) -> None:
@@ -91,9 +95,11 @@ def build_evidence(db: Database, settings: Settings, run_id: str) -> dict:
     )
 
     evidence = {
-        "evidence_version": "1.0",
+        "evidence_version": "2.0",
+        "schema_version": EVIDENCE_SCHEMA_VERSION,
         "generated_at": now_iso(),
         "generator": f"Universal Autopilot AI {APP_VERSION}",
+        "source_version": source_version(),
         "safety_boundary": (
             "Simulation-only evidence. No real vehicle, road deployment, CAN, OBD-II or ECU "
             "interface was used. Simulator results do not prove real-world safety."
@@ -127,13 +133,24 @@ def build_evidence(db: Database, settings: Settings, run_id: str) -> dict:
         "artifacts": {
             "metrics_csv": "metrics.csv",
             "events_csv": "events.csv",
+            "manifest_json": MANIFEST_NAME,
             "report_id": report["id"] if report else None,
         },
     }
     evidence_path = run_dir / "evidence.json"
     evidence_path.write_text(json.dumps(evidence, indent=2), encoding="utf-8")
 
-    files = ["evidence.json", "metrics.csv", "events.csv"]
+    write_manifest(
+        run_dir,
+        run_id,
+        [
+            ("evidence.json", "evidence"),
+            ("metrics.csv", "metrics"),
+            ("events.csv", "events"),
+        ],
+    )
+
+    files = ["evidence.json", "metrics.csv", "events.csv", MANIFEST_NAME]
     report_id = report["id"] if report else new_id("report")
     repo.add_report(
         db,

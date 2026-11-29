@@ -20,6 +20,7 @@ from backend.app.schemas.responses import (
 )
 from backend.app.services import run_service
 from backend.app.services.evidence import build_evidence
+from backend.app.services.evidence_integrity import MANIFEST_NAME, verify_evidence
 from backend.app.storage import repositories as repo
 from backend.app.storage.database import Database
 
@@ -99,6 +100,24 @@ def export_run(
 
 
 @router.get(
+    "/runs/{run_id}/verify-evidence",
+    summary="Verify evidence manifest, SHA-256 checksums and schema",
+)
+def verify_run_evidence(
+    run_id: str,
+    db: Database = Depends(get_db),
+    settings: Settings = Depends(get_app_settings),
+):
+    repo.get_run(db, run_id)
+    run_dir = Path(settings.reports_dir) / run_id
+    if not (run_dir / MANIFEST_NAME).exists():
+        build_evidence(db, settings, run_id)
+    result = verify_evidence(run_dir)
+    result["run_id"] = run_id
+    return result
+
+
+@router.get(
     "/reports",
     response_model=list[ReportResponse],
     summary="Generated test reports (evidence packages)",
@@ -114,9 +133,11 @@ def report_file(
     db: Database = Depends(get_db),
     settings: Settings = Depends(get_app_settings),
 ):
-    allowed = {"evidence.json", "metrics.csv", "events.csv"}
+    allowed = {"evidence.json", "metrics.csv", "events.csv", MANIFEST_NAME}
     if filename not in allowed:
-        raise bad_request("file must be one of evidence.json, metrics.csv, events.csv")
+        raise bad_request(
+            "file must be one of evidence.json, metrics.csv, events.csv, manifest.json"
+        )
     repo.get_run(db, run_id)
     root = Path(settings.reports_dir).resolve()
     target = (root / run_id / filename).resolve()
